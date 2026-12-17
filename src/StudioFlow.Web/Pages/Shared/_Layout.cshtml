@@ -1,0 +1,106 @@
+@inject Studio Studio
+@{
+    var workspace = ViewData["Workspace"] as Workspace;
+    var tab = ViewData["Tab"] as string;
+    var key = workspace?.Key;
+    var runner = workspace is not null && RunnerOption.Enabled(Studio);
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Studio Flow</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/base.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/features/workflow.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/features/runs.css" asp-append-version="true" />
+    <script type="module" src="/app.js" asp-append-version="true"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to work</a>
+<header class="bar">
+    <nav class="frame" aria-label="Studio Flow">
+        <a class="brand" href="/"><img width="28" height="28" src="/mark.svg" alt="" />Studio Flow</a>
+        @if (workspace is not null)
+        {
+            <button class="switch" type="button" data-dialog="project-picker" aria-haspopup="dialog">
+                <span>@workspace.Map.Name</span><svg class="icon" aria-hidden="true"><use href="/icons.svg#down" /></svg>
+            </button>
+        }
+        <span class="grow"></span>
+        @if (workspace is not null)
+        {
+            <button type="button" class="row more" popovertarget="project-more">More <svg class="icon small" aria-hidden="true"><use href="/icons.svg#down"/></svg></button>
+            <div id="project-more" popover>
+                <a href="/projects/@key/settings" aria-current="@(tab == "Settings" ? "page" : null)">Project settings</a>
+                <a href="/projects/@key/settings#queue-defaults">User defaults</a>
+                <a asp-page="/HowItWorks">How it works</a>
+                <a asp-page="/About">About</a>
+                <a asp-page="/Inspiration">Inspiration</a>
+            </div>
+        }
+        else
+        {
+            <div class="row wrap product-nav">
+                <a class="quiet" asp-page="/HowItWorks" aria-current="@(tab == "How it works" ? "page" : null)">How it works</a>
+                <a class="quiet" asp-page="/About" aria-current="@(tab == "About" ? "page" : null)">About</a>
+                <a class="quiet" asp-page="/Inspiration" aria-current="@(tab == "Inspiration" ? "page" : null)">Inspiration</a>
+            </div>
+        }
+    </nav>
+</header>
+@if (workspace is not null)
+{
+    <dialog id="project-picker" aria-labelledby="picker-title">
+        <div class="spread"><h2 id="picker-title">Switch project</h2><button type="button" data-dismiss aria-label="Close">×</button></div>
+        <input aria-label="Find project" type="search" placeholder="Find a project" data-filter="project-options" />
+        <div class="options" id="project-options">
+            @foreach (var project in Studio.Projects.List())
+            {
+                <a href="/projects/@project.Key">@project.Map.Name <small>@project.Map.Scope.Team</small></a>
+            }
+        </div>
+        <div class="row wrap"><a class="button" asp-page="/Setup/Start">Set up a project</a><a href="/#advanced">Advanced setup</a></div>
+    </dialog>
+}
+<main id="main" class="frame" tabindex="-1">
+    @if (workspace is not null)
+    {
+        <nav class="tabs" aria-label="Project">
+            <a href="/projects/@key" aria-current="@(tab == "Home" ? "page" : tab == "Setup" ? "location" : null)">Home</a>
+            <a href="/projects/@key/features" aria-current="@(tab == "Features" ? "page" : null)">Features</a>
+            <a href="/projects/@key/tickets" aria-current="@(tab == "Work items" ? "page" : null)">Work items</a>
+            @if (runner)
+            {
+                <a href="/projects/@key/runs" aria-current="@(tab == "Runs" ? "page" : null)">Runs</a>
+            }
+        </nav>
+        @if (runner && !Context.Request.Headers.ContainsKey("X-StudioFlow-Live"))
+        {
+            <div id="project-runner" data-key="@key">
+                <partial name="_RunnerBar" model='@((workspace.Key, ViewData["RunId"] as Guid?))'/>
+                <p class="warning" id="runner-notice" role="status"></p>
+            </div>
+        }
+    }
+    @* An SSE fetch uses only the live region. Never consume the next full page's notice here. *@
+    @if (!Context.Request.Headers.ContainsKey("X-StudioFlow-Live") && TempData["Notice"] is string notice)
+    {
+        <p class="note" role="status" id="notice">@notice</p>
+    }
+    @if (key is not null && !Context.Request.Headers.ContainsKey("X-StudioFlow-Live") &&
+        TempData[$"composer-{key}"] is string purpose)
+    {
+        var draft = new ProjectDraft(key, purpose, TempData[$"feature-{key}"] as int?);
+        var prompt = SetupGuide.Prompt(Studio, draft, Context.Request.Host.Port);
+        <div class="note draft-help" id="project-draft">
+            <partial name="_CodexFolder" model='@(Studio.ProductFolder, "project")' />
+            <partial name="_CodexActions" model='@(Studio.ProductFolder, prompt, "Copy text", "project-prompt", true)' />
+        </div>
+    }
+    @RenderBody()
+</main>
+</body>
+</html>

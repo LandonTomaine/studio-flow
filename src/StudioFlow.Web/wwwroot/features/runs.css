@@ -1,0 +1,494 @@
+.machine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  margin-bottom: var(--gap);
+  padding: 9px 14px;
+  color: var(--sub);
+  font-size: var(--small);
+}
+
+.runner-state strong {
+  color: var(--ink);
+  gap: 7px;
+  font-size: var(--body);
+}
+
+.machine[data-runner='Running'] .icon {
+  color: var(--positive);
+}
+
+.machine:is([data-runner='Paused'], [data-runner='Unconfirmed']) strong {
+  color: var(--warn);
+}
+
+.runner-actions {
+  gap: 7px;
+}
+
+.runner-actions .button {
+  padding-inline: 12px;
+}
+
+#runner-hint {
+  grid-column: 1 / -1;
+}
+
+#runner-notice:not(:empty) {
+  margin-bottom: var(--gap);
+}
+
+.story-block,
+.run-list,
+.activity {
+  padding: var(--pad);
+}
+
+.story-block {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+.story-block a {
+  font-weight: 600;
+}
+
+.story-block > * + *,
+.story-action,
+.run-list > * + * {
+  margin-top: 10px;
+}
+
+.queue-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 12px;
+}
+
+.queue-fields label,
+.queue-fields select {
+  min-width: 0;
+}
+
+.queue-fields select {
+  margin-top: 5px;
+}
+
+.ticket-settings,
+.queue-options > * + *,
+.queue-access,
+.defaults-actions {
+  margin-top: 10px;
+}
+
+.queue-access {
+  margin-bottom: 12px;
+}
+
+.ticket-start {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.ticket-start .ticket-settings {
+  margin-top: 0;
+}
+
+.queue-summary {
+  font-size: var(--small);
+  color: var(--sub);
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+}
+
+.ticket-options summary {
+  color: var(--link);
+  font-size: var(--small);
+  padding: 5px 0;
+}
+
+.ticket-options .queue-options {
+  margin-block: 9px 5px;
+  padding: 12px;
+  background: var(--rail);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+#queue-defaults .queue-options {
+  margin-block: 14px;
+}
+
+.run-rail-label {
+  margin-block: 16px 8px;
+  font-size: 14px;
+}
+
+.run-choices {
+  display: grid;
+  grid-template-columns: minmax(65px, auto) minmax(0, 1fr);
+  gap: 5px 12px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.run-choices dt {
+  color: var(--sub);
+}
+
+.run-choices dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.run-technical {
+  margin-top: 12px;
+}
+
+.story-action {
+  font-size: var(--small);
+  gap: 8px 14px;
+}
+
+/* Command values already declare intent; the same action has one tone at either scope. */
+.button[name='command'][value='takeover']:enabled,
+#takeover-details > summary {
+  --intent-ink: var(--link);
+  --intent-surface: var(--action-soft);
+  --intent-hover: var(--action-soft-hover);
+}
+
+.button[name='command'][value='pause']:enabled {
+  --intent-ink: var(--accent-hover);
+  --intent-surface: var(--pause-soft);
+  --intent-hover: var(--pause-hover);
+}
+
+.button[name='command'][value='drain']:enabled {
+  --intent-ink: var(--warn);
+  --intent-surface: var(--drain-soft);
+  --intent-hover: var(--drain-hover);
+}
+
+.button[name='command']:is([value='stop'], [value='confirm-stop']):enabled {
+  --intent-ink: var(--negative);
+  --intent-surface: var(--blocked);
+  --intent-hover: var(--stop-hover);
+}
+
+.button[name='command']:is(
+    [value='takeover'],
+    [value='pause'],
+    [value='drain'],
+    [value='stop'],
+    [value='confirm-stop']
+  ):enabled {
+  color: var(--intent-ink);
+  background: var(--intent-surface);
+  border-color: var(--intent-ink);
+}
+
+.button[name='command']:is(
+    [value='takeover'],
+    [value='pause'],
+    [value='drain'],
+    [value='stop'],
+    [value='confirm-stop']
+  ):enabled:hover {
+  background: var(--intent-hover);
+}
+
+#takeover-details > summary {
+  color: var(--intent-ink);
+  background: var(--intent-surface);
+  border: 1px solid var(--intent-ink);
+  cursor: pointer;
+}
+
+#takeover-details > summary:hover {
+  background: var(--intent-hover);
+}
+
+#takeover-details p {
+  margin-block: 8px;
+}
+
+.handoff-card {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* On a waiting run, open the PR first. On a blocked run, the recovery action leads. */
+.run-controls #run-pr ~ #resume:enabled,
+.run-controls #open-codex:enabled:has(~ :is(#resume, #retry-model):enabled) {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--field);
+}
+
+.run-controls #run-pr ~ #resume:enabled:hover,
+.run-controls #open-codex:enabled:has(~ :is(#resume, #retry-model):enabled):hover {
+  background: var(--pale);
+}
+
+button:disabled,
+button:disabled:hover {
+  cursor: not-allowed;
+  background: var(--pale);
+  color: var(--sub);
+  border-color: var(--line);
+}
+
+.run-list a {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+
+.run-list,
+.run-view,
+.run-heading {
+  margin-bottom: var(--gap);
+}
+
+.run-view {
+  margin-top: var(--gap);
+}
+
+.ticket-controls .help {
+  margin-top: 8px;
+  font-size: var(--small);
+}
+
+.run-head .note {
+  color: var(--warn);
+}
+
+.run-controls {
+  gap: 10px;
+}
+
+.activity {
+  min-width: 0;
+}
+
+.run-proof {
+  display: grid;
+  gap: 10px;
+}
+
+.run-proof a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.run-proof > small,
+.run-proof > .verified,
+.run-proof > .row {
+  font-size: 14px;
+}
+
+.revision {
+  display: grid;
+  gap: 3px;
+  background: var(--pale);
+  padding: 12px;
+  border-radius: var(--radius);
+}
+
+.run-proof [data-pr-check] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.run-proof [data-handoff] {
+  color: var(--positive);
+  font-weight: 620;
+}
+
+.ticket-controls,
+.run-log {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.run-log summary {
+  color: var(--link);
+  padding-block: 5px;
+}
+
+.activity-heading {
+  border-bottom: 1px solid var(--line);
+}
+
+.activity-heading .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-block-end: 4px;
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .activity-heading [data-active='true'] .icon {
+    animation: working 2.4s linear infinite;
+  }
+}
+
+@keyframes working {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.run-tabs {
+  gap: 8px;
+}
+
+.run-tabs [role='tab'] {
+  color: var(--sub);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.run-tabs [aria-selected='true'] {
+  border-bottom-color: var(--link);
+  color: var(--link);
+  font-weight: 650;
+}
+
+.run-log [role='tabpanel'] {
+  padding-block-start: 14px;
+}
+
+.agent-update {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log-pagination {
+  margin-block-start: 12px;
+  gap: 10px;
+}
+
+.run-command {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.run-command summary code {
+  display: inline-block;
+  max-width: 85%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.run-command summary small {
+  display: block;
+  margin-inline-start: 16px;
+  color: var(--sub);
+}
+
+.activity ol {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.activity li {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: 16px;
+  font-size: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.activity li[hidden] {
+  display: none;
+}
+
+.activity li:first-child {
+  border-top: 0;
+}
+
+.activity time {
+  font: 12px/1.8 var(--mono);
+  color: var(--sub);
+}
+
+.activity li p {
+  margin-top: 3px;
+}
+
+.activity pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  max-height: 19em;
+  font: var(--small)/1.55 var(--mono);
+  background: var(--pale);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin: 7px 0 0;
+}
+
+.run-view .rail .link {
+  font-size: 13px;
+}
+
+.run-view .rail code {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+@media (width <= 760px) {
+  .machine {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .runner-state {
+    gap: 4px 8px;
+  }
+
+  .machine:has(#runner-drain) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .runner-actions .button {
+    min-height: 40px;
+  }
+
+  .activity,
+  .run-list {
+    padding: 14px;
+  }
+
+  .activity li {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .run-controls .button {
+    min-height: 40px;
+  }
+}

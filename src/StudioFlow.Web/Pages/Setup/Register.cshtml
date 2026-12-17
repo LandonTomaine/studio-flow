@@ -1,0 +1,79 @@
+@page "/register"
+@model RegisterModel
+@{
+    ViewData["Title"] = Model.Join ? "Join shared project" : "Register project";
+}
+<section class="narrow">
+    <div class="spread heading"><h1>@ViewData["Title"]</h1><a href="/">Cancel</a></div>
+    <form class="panel setup" method="post" data-wizard>
+        <input type="hidden" asp-for="Join" />
+        <div asp-validation-summary="All" class="error" role="alert"></div>
+        <section data-step>
+            <h2>@(Model.Join ? "Existing Home Repo" : "1. Home Repo and code repos")</h2>
+            <div class="fields">
+                <label>Project key<input asp-for="Form.Key" placeholder="reading-list" required pattern="[a-z0-9][a-z0-9\-]{0,47}" /></label>
+                @if (!Model.Join) { <label>Display name<input asp-for="Form.Name" required /></label> }
+                <label class="full">Home Repo folder on this computer<input asp-for="Form.Home" required /></label>
+                @if (Model.Join)
+                {
+                    <p class="full">Use the project key from <code>studioflow/projects/&lt;key&gt;.json</code> in your team’s Home Repo.</p>
+                    <label class="full">Other code folders, one per line<textarea asp-for="Form.OtherPaths" placeholder="web=C:\Projects\Web"></textarea></label>
+                }
+                else
+                {
+                    <label>Home Repo URL<input asp-for="Form.Remote" required placeholder="https://dev.azure.com/…" /></label>
+                    <label>Trunk branch<input asp-for="Form.Trunk" required /></label>
+                }
+            </div>
+            @if (!Model.Join)
+            {
+                <p class="help">The Home Repo holds shared settings and progress. If it also holds your code, leave the code repo URL and folder blank. Use URLs without credentials.</p>
+                @for (int i = 0; i < Model.Form.Targets.Count; i++)
+                {
+                    <fieldset data-target>
+                        <legend>Code repo @(i+1)</legend>
+                        <div class="fields">
+                            <label>Code repo key<input asp-for="Form.Targets[i].Key" required /></label>
+                            <label>Base branch<input asp-for="Form.Targets[i].Branch" placeholder="Use trunk" /></label>
+                            <label>Code repo URL<input asp-for="Form.Targets[i].Remote" /></label>
+                            <label>Code repo folder<input asp-for="Form.Targets[i].Path" /></label>
+                            <label>Workflow path<input asp-for="Form.Targets[i].Workflow" /></label>
+                            <label>Fast test command<input asp-for="Form.Targets[i].Command" placeholder="node --test" /></label>
+                            <label>PR build IDs<input asp-for="Form.Targets[i].Builds" placeholder="e.g. 12,34" /></label>
+                            <label>Full test command if no PR CI<input asp-for="Form.Targets[i].Full" placeholder="Choose this or PR builds" /></label>
+                        </div>
+                    </fieldset>
+                }
+                <button type="button" class="link" data-add-target>+ Add a code repo</button>
+            }
+        </section>
+        @if (!Model.Join)
+        {
+            <section data-step>
+                <h2>2. Azure DevOps team and scope</h2>
+                <div class="fields">
+                    <label>Organization<input asp-for="Form.Org" required /></label>
+                    <label>Project<input asp-for="Form.Project" required /></label>
+                    <label>Team<input asp-for="Form.Team" required /></label>
+                    <label>Team area path<input asp-for="Form.Area" required /></label>
+                    <label>Iteration path<input asp-for="Form.Iteration" required /></label>
+                    <label>Entra tenant ID<input asp-for="Form.Tenant" required /></label>
+                    <label class="full">Column ID if Sign-off is spelled “Sign Off”<input asp-for="Form.SignOff" /></label>
+                </div>
+                <p class="help">Use @@current for the current team sprint, * for all iterations, or an exact iteration path. Studio Flow reads the Stories board through Azure CLI.</p>
+                <label class="row"><input asp-for="Form.RequireProjectTag" /> Other projects use this area. Require a project tag for standalone tickets.</label>
+            </section>
+        }
+        <section data-step>
+            <h2>@(Model.Join ? "Confirm project folders" : "3. Confirm registration")</h2>
+            <dl class="review" data-review></dl>
+            <p>This links your folders and board in Studio Flow. Folder paths stay on this computer. No repo files change.</p>
+        </section>
+        <div class="actions">
+            <button class="button" type="button" data-back hidden>Back</button>
+            <span class="grow"></span>
+            <button class="button primary" type="button" data-next hidden>Continue</button>
+            <button class="button primary" type="submit">@ViewData["Title"]</button>
+        </div>
+    </form>
+</section>

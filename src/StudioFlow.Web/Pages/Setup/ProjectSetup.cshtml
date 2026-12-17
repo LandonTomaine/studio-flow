@@ -1,0 +1,164 @@
+@page "/projects/{key}/setup"
+@model ProjectSetupModel
+@using StudioFlow.Application.Projects.FinishSetup
+@{
+    var state = Model.State;
+    var project = state.Project;
+    var map = project.Map;
+    var progress = project.Setup;
+    var problem = Model.Error ?? state.Problem;
+    var tone = problem is not null ? "blocked" : state.Complete ? "complete" : "waiting";
+    var status = tone switch { "blocked" => "Blocked", "complete" => "Passed", _ => "Waiting for you" };
+    var items = state.Checklist();
+    var required = items.Where(item => !item.Step.Optional).ToArray();
+    string Results(RepoSetup repo, CheckReceipt proof)
+    {
+        if (repo.Full?.Full == repo.Fast) return $"Fast and full checks · {proof.Fast} passed";
+        var full = proof.Full is int total ? $"Full suite · {total} passed" : "PR checks run on the pull request";
+        return $"Fast checks · {proof.Fast} passed. {full}";
+    }
+}
+<div class="project-home project-setup">
+    <div class="spread wrap project-head">
+        <div><small class="eyebrow">@map.Name</small><h1>Project setup</h1></div>
+        <a class="path-link" href="/projects/@map.Key"><span aria-hidden="true">←</span> Back to home</a>
+    </div>
+    <div data-live data-key="@project.Key" data-setup data-current="@state.Step" data-stamp="@state.Stamp">
+    <small id="local-updates" role="status"></small>
+    <div class="spread wrap setup-tools">
+        <div class="row wrap">
+            <button type="button" id="toggle-checklist" class="button" aria-expanded="false" aria-controls="setup-steps">View full checklist</button>
+            <span class="badge @(state.Complete ? "passed" : "")" id="checklist-count">@required.Count(item => item.Done) of @required.Length required steps done</span>
+            @if (items.Any(item => item.Step.Optional && item.Status == "Skipped")) { <span class="badge">Hooks skipped</span> }
+        </div>
+        <div class="row wrap">
+            @if (state.Coverage.Length > 0) { <a href="#quality-checks">Checks by repo</a> }
+            <a href="/projects/@map.Key/setup" id="check-setup">Check progress</a>
+        </div>
+    </div>
+    <partial name="/Pages/Setup/_SetupStory.cshtml" model="Model"/>
+    <section class="panel workflow" aria-label="Setup progress">
+        <div class="outline" id="setup-steps">
+            <div class="current spread wrap @tone" role="status" id="setup-status" data-step="@state.Step">
+                <strong>@(state.Complete ? state.Title : $"{state.Step} · {state.Title}")</strong><span>@status</span>
+            </div>
+            @foreach (var group in SetupStatus.Groups)
+            {
+                var active = group.Steps.Any(s => s.Number == state.Step);
+                var single = group.Steps.Length == 1;
+                if (single)
+                {
+                    await RenderSteps();
+                    continue;
+                }
+                var done = group.Steps.Where(s => !s.Optional).All(s => items.Single(i => i.Step == s).Done);
+                <details class="phase" data-active="@(active ? "yes" : "no")" open="@active">
+                    <summary>
+                        <span class="number">@group.Steps[0].Number[0]</span>
+                        <span><b>@group.Title</b><small>@group.Purpose</small></span>
+                        @if (done) { <partial name="_Verified" model="@("Done")"/> }
+                        else { <span></span> }
+                        <svg class="icon small" aria-hidden="true"><use href="/icons.svg#down"/></svg>
+                    </summary>
+                    <div class="steps">
+                        @{ await RenderSteps(); }
+                    </div>
+                </details>
+
+                async Task RenderSteps()
+                {
+                    foreach (var step in group.Steps)
+                    {
+                        var here = step.Number == state.Step;
+                        var item = items.Single(i => i.Step == step);
+                        <details class="step @(single ? "phase" : "") @(here ? "focused" : "")" id="setup-step-@step.Number.Replace('.', '-')" data-item="@step.Number" open="@here">
+                            <summary aria-current="@(here ? "step" : null)">
+                                <span>@step.Number</span>
+                                <span><b>@step.Title@(step.Optional ? " · optional" : "")</b><small class="why">@step.Why</small></span>
+                                @if (item.Done) { <partial name="_Verified" model="item.Status"/> }
+                                else { <small class="item-state">@item.Status</small> }
+                                <svg class="icon small" aria-hidden="true"><use href="/icons.svg#down"/></svg>
+                            </summary>
+                            <div class="explanation">
+                                @if (step.Number == "2")
+                                {
+                                    @if (progress?.ContextPlan is { } plan && !state.Import && !state.Locate)
+                                    {
+                                        <p><strong>Docs review</strong> @plan</p>
+                                    }
+                                    else if (here)
+                                    {
+                                        <p>Codex uses your answers to draft the docs. Review the text in Codex. Repo files stay unchanged until you approve the final diff in step 6.2.</p>
+                                    }
+                                    <ol class="context-guide" aria-label="Context engineering guide">
+                                        <li><strong>Run the project</strong> Can a teammate start it from a fresh checkout?</li>
+                                        <li><strong>Business scope and language</strong> Who uses it, what does it do today, and which terms matter?</li>
+                                        <li><strong>Architecture and code examples</strong> Which examples show where a change belongs? Where are the team’s Git rules?</li>
+                                        <li><strong>Tests</strong> Which tests prove the behavior? What could still break unnoticed?</li>
+                                    </ol>
+                                }
+                                else { <p>@step.Why</p> }
+                                @if (here)
+                                {
+                                    @if (problem is not null) { <p class="note error" role="alert">@problem</p> }
+                                    @if (state.CanSave)
+                                    {
+                                        <partial name="_ReviewSettings" model="state"/>
+                                    }
+                                    else
+                                    {
+                                        <partial name="/Pages/Setup/_SetupQuestion.cshtml" model="state"/>
+                                        <partial name="/Pages/Setup/_FinishSetup.cshtml" model="project"/>
+                                    }
+                                }
+                                @if (!state.Import && !state.Locate)
+                                {
+                                    @foreach (var repo in progress?.Repos ?? [])
+                                    {
+                                        var target = map.Targets.Single(t => t.Name == repo.Name);
+                                        var fact = step.Number switch
+                                        {
+                                            "3" => repo.Inspection.Found.Length == 0 ? "No guidance found" : string.Join(", ", repo.Inspection.Found),
+                                            "5.1" when repo.Fast is not null => $"Agreed command · {repo.Fast}",
+                                            "5.2" => repo.Full?.Summary,
+                                            "4.1" => $"Codex · {(repo.Hook == HookChoice.Installed ? "Review trust in Codex" : repo.Hook)}" +
+                                                (repo.Push == HookChoice.Optional ? "" : $" · Git hooks · {repo.Push}"),
+                                            "6.1" => repo.Workflow,
+                                            "6.4" when progress!.Verified(repo.Name) && state.Inputs == progress.Reviewed
+                                                && repo.Proof is { } proof => Results(repo, proof),
+                                            _ => null
+                                        };
+                                        @if (!string.IsNullOrEmpty(fact)) { <p>@SetupGuide.RepoName(target.Remote) · <code>@fact</code></p> }
+                                    }
+                                }
+                            </div>
+                        </details>
+                    }
+                }
+            }
+        </div>
+        <aside class="rail setup-rail">
+            <h2>Team board</h2>
+            <a href="@map.Scope.BoardUrl" target="_blank" rel="noopener">@map.Scope.Team · @map.Scope.Board</a>
+            <p>@map.Scope.Area · @SetupGuide.Iteration(map.Scope.Iteration)</p>
+            <h3>Home Repo</h3>
+            <p class="help">Your team shares settings and progress through Git.</p>
+            <p>@SetupGuide.RepoName(map.HomeRemote) · @map.Trunk</p>
+            <code>@project.Home</code>
+            <h3>Code repos</h3>
+            <p class="help">Folder paths stay on this computer.</p>
+            @foreach (var t in map.Targets)
+            {
+                <p>@SetupGuide.RepoName(t.Remote) · @t.Branch</p>
+                @if (project.TargetPath(t.Name) != project.Home) { <code>@project.TargetPath(t.Name)</code> }
+            }
+            <a href="/projects/@map.Key/features">Browse Features</a>
+        </aside>
+    </section>
+    @if (state.Coverage.Length > 0)
+    {
+        <partial name="/Pages/Setup/_QualityChecks.cshtml" model="state"/>
+    }
+    </div>
+    <p class="footnote" id="pipelines"><b>CI/CD setup · Coming later</b> · Existing PR checks are available now.</p>
+</div>

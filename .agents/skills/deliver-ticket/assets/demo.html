@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story demo · {Title}</title>
+  <style>
+    body { margin: 2rem auto; padding: 0 1rem; max-width: 42rem; font: 1rem/1.5 system-ui, sans-serif; color: #172a42; overflow-wrap: anywhere; }
+    h1, h2 { line-height: 1.25; }
+    h2 { font-size: 1.15rem; }
+    section { border-top: 2px solid #b94110; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>Story #{ID} · Tested commit <code>{Revision or PR evidence reference}</code></p>
+    <h1>{What changed}</h1>
+
+    <!-- Group related criteria. Repeat or remove sections as needed.
+         If useful, add a screenshot with alt text and a short caption describing what to look for:
+         <figure><img src="{embedded or reviewer-accessible screenshot}" alt="{What the screenshot shows}" style="max-width:100%"><figcaption>{What to look for}</figcaption></figure>
+         Use screenshots only; no recordings or GIFs.
+         The PR links to this HTML once. Keep the tested commit above. -->
+    <section>
+      <h2>{Acceptance criterion or approved spec points}</h2>
+      <p><strong>Check</strong> · {Test, command or demo steps}</p>
+      <p><strong>Result</strong> · {What you observed}</p>
+      <p><strong>Evidence</strong> · {Optional output, screenshot name or build reference}</p>
+    </section>
+    <section>
+      <h2>{Unchecked point}</h2>
+      <p><strong>Not verified</strong> · {Short reason}</p>
+    </section>
+  </main>
+</body>
+</html>

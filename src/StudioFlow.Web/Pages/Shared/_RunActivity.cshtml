@@ -1,0 +1,85 @@
+@using StudioFlow.Infrastructure.Codex
+@model (Run Run, string Status, string Tone, bool Active)
+@{
+    const int pageSize = 10;
+    var run = Model.Run;
+    var active = Model.Active && run.Stage == Stage.Driving && run.ActiveTurn is not null &&
+        !run.Held && !run.AwaitingPermission && !run.UnconfirmedTurn;
+    var icon = active ? "sync" : Model.Tone == "failed" ? "blocked" :
+        run.Hold == Hold.Paused ? "pause" : run.Hold == Hold.Stopped ? "stop" :
+        run.Hold == Hold.TakenOver || run.CanContinueInNewChat ? "monitor" :
+        run.VerifiedHandoff || run.CodexReport == DeliveryReport.Ready ? "check" : "waiting";
+    var recent = run.Activity.Reverse().ToArray();
+    var updates = recent.Select(a => a.Kind switch
+    {
+        "Summary" or "Plan" or "Progress" or "Agent update" => a,
+        "Queue" when a.Text.StartsWith("Manually queued", StringComparison.Ordinal) => a with { Text = "Added to the queue." },
+        "Turn" => a with { Text = "Codex started work." },
+        "Files" when a.Text == "Editing the assigned checkout." => a with { Text = "Codex is editing the code." },
+        _ => null
+    }).OfType<Activity>().ToArray();
+    var commands = recent.Where(a => a.CommandKey is not null).ToArray();
+    var events = recent.Where(a => a.Kind is not ("Summary" or "Plan" or "Progress" or "Agent update" or "Command" or "Output" or "Command status")).ToArray();
+}
+<section class="run-log" aria-label="Codex activity" data-run-tabs>
+    <div class="spread wrap activity-heading">
+        <div class="row run-tabs" role="tablist" aria-label="Run activity">
+            <button type="button" id="run-tab-reasoning" role="tab" aria-selected="true" aria-controls="run-reasoning">Updates</button>
+            <button type="button" id="run-tab-commands" role="tab" aria-selected="false" aria-controls="run-commands" tabindex="-1">Commands</button>
+        </div>
+        <span id="activity-status" class="badge @Model.Tone" data-active="@(active ? "true" : "false")">
+            <svg class="icon small" aria-hidden="true"><use href="/icons.svg#@icon"/></svg>@Model.Status
+        </span>
+    </div>
+    <div id="run-reasoning" data-log-page="0" data-page-size="@pageSize" role="tabpanel" aria-labelledby="run-tab-reasoning" tabindex="0">
+        @if (updates.Length == 0) { <p class="help">Updates appear when the run starts.</p> }
+        <ol id="activity-list" reversed>
+            @for (int i = 0; i < updates.Length; i++)
+            {
+                var entry = updates[i];
+                <li data-page-entry="@Digest.Of(entry.At.ToString("O"), entry.Text)" hidden="@(i >= pageSize)"><time datetime="@entry.At.ToString("O")">@entry.At.UtcDateTime.ToString("HH:mm:ss") UTC</time><div><p class="agent-update">@if (entry.Kind == "Summary") { <strong>Reasoning summary: </strong> }@VisibleActivity.Clean(SafeMarkdown.PlainText(entry.Text))</p></div></li>
+            }
+        </ol>
+        @{ Pager("reasoning", updates.Length); }
+    </div>
+    <div id="run-commands" data-log-page="0" data-page-size="@pageSize" role="tabpanel" aria-labelledby="run-tab-commands" tabindex="0" hidden>
+        @if (commands.Length == 0) { <p class="help">No commands yet.</p> }
+        @for (int i = 0; i < commands.Length; i++)
+        {
+            var entry = commands[i];
+            var detailsHidden = entry.Text.EndsWith(VisibleActivity.WithheldCommandDetails, StringComparison.Ordinal);
+            var label = detailsHidden ? entry.Text[..^VisibleActivity.WithheldCommandDetails.Length] : entry.Text;
+            <details class="run-command" id="command-@entry.CommandKey" data-page-entry="@entry.CommandKey" hidden="@(i >= pageSize)">
+                <summary id="command-label-@entry.CommandKey"><code>@label</code><small>@(entry.CommandStatus ?? (run.InFlight ? "No result yet" : "No result recorded"))</small></summary>
+                @if (detailsHidden) { <p class="help">Arguments and output hidden to protect sensitive information.</p> }
+                else { <pre>@(entry.CommandOutput ?? "No output recorded.")</pre> }
+            </details>
+        }
+        @{ Pager("commands", commands.Length); }
+    </div>
+    @if (events.Length > 0)
+    {
+        <details class="run-command" id="run-events">
+            <summary>Run events</summary>
+            <ol reversed>
+                @foreach (var entry in events)
+                {
+                    <li><time datetime="@entry.At.ToString("O")">@entry.At.UtcDateTime.ToString("HH:mm:ss") UTC</time><div><b>@entry.Kind</b><p>@entry.Text</p></div></li>
+                }
+            </ol>
+        </details>
+    }
+</section>
+
+@{
+    void Pager(string tab, int count)
+    {
+        var pages = (count + pageSize - 1) / pageSize;
+        if (pages < 2) return;
+        <nav class="row wrap log-pagination" aria-label="@($"Pages of {tab}")">
+            <button type="button" class="button" id="@tab-newer" data-page-move="-1" disabled>Newer</button>
+            <span data-page-label role="status">Page 1 of @pages</span>
+            <button type="button" class="button" id="@tab-older" data-page-move="1">Older</button>
+        </nav>
+    }
+}

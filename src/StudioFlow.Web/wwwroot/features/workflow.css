@@ -1,0 +1,672 @@
+.feature {
+  overflow: hidden;
+}
+
+.feature-head {
+  padding: 16px var(--pad) 18px;
+  min-height: 99px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pick {
+  flex: 1;
+  min-width: 0;
+}
+
+.pick label {
+  color: var(--sub);
+  font-weight: 500;
+  margin-bottom: 7px;
+}
+
+/* Keep the native picker while its visible title can wrap at any width. */
+.feature-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  min-width: min(260px, 100%);
+  max-width: 100%;
+  padding: 8px 12px;
+  justify-content: space-between;
+  border: 1px solid var(--field);
+  background: var(--paper);
+  border-radius: var(--radius);
+}
+
+.feature-choice > svg {
+  background: var(--pale);
+  border-radius: var(--radius);
+  width: 25px;
+  height: 25px;
+  padding: 4px;
+}
+
+.feature-list {
+  margin: 0;
+  padding: 4px var(--pad);
+}
+
+.feature-list a:last-child {
+  border-bottom: 0;
+}
+
+.pick > h1 + label {
+  margin-top: 16px;
+}
+
+.feature-choice h1 {
+  min-width: 0;
+  font-size: 21px;
+  letter-spacing: -0.4px;
+  font-weight: 600;
+}
+
+.feature-choice select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.feature-choice:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.feature-choice:hover {
+  color: var(--link);
+  border-color: var(--focus);
+}
+
+.rail .linked + .linked {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.azure {
+  font-size: var(--small);
+  gap: 6px;
+}
+
+.workflow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 29%;
+}
+
+.outline {
+  min-width: 0;
+}
+
+.workflow-title {
+  padding: var(--gap) var(--pad) 10px;
+}
+
+.workflow-title a {
+  display: none;
+  font-size: 14px;
+}
+
+.feature .phase:not([open]) > summary {
+  min-height: 52px;
+}
+
+.feature .phase:not([open]) > summary small:not(.later) {
+  display: none;
+}
+
+.feature .rail h2 {
+  font-size: 16px;
+}
+
+.rail .spread h2 {
+  margin-bottom: 0;
+}
+
+.rail .spread a {
+  font-weight: 600;
+}
+
+.rail .linked {
+  display: grid;
+  justify-items: start;
+}
+
+.rail .linked > a:first-child {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.rail .linked .path-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+
+.rail .linked > * + * {
+  margin-top: 4px;
+}
+
+.current {
+  font-size: 14px;
+  background: var(--pale);
+  padding: 10px var(--pad);
+  color: var(--link);
+  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+}
+
+.current.waiting {
+  color: var(--warn);
+  background: var(--wash);
+}
+
+.current.blocked {
+  color: var(--negative);
+  background: var(--blocked);
+}
+
+.current.complete {
+  color: var(--positive);
+  background: var(--complete);
+}
+
+.current span {
+  font-size: var(--small);
+}
+
+.phase + .phase {
+  border-top: 1px solid var(--line);
+}
+
+.phase > summary,
+.step > summary {
+  display: grid;
+  align-items: center;
+  list-style: none;
+  gap: 12px;
+}
+
+.phase > summary::-webkit-details-marker,
+.step > summary::-webkit-details-marker {
+  display: none;
+}
+
+.phase > summary {
+  grid-template-columns: 21px minmax(0, 1fr) auto 14px;
+  min-height: 69px;
+  padding: 11px var(--pad);
+  font-weight: 500;
+}
+
+.phase > summary b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.phase > summary small {
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+.phase > summary:has(.verified) {
+  min-height: 47px;
+}
+
+.phase > summary:has(.verified) small {
+  display: none;
+}
+
+.phase > summary > svg,
+.step > summary > svg {
+  color: var(--sub);
+}
+
+.phase[open] > summary > svg,
+.step[open] > summary > svg {
+  transform: rotate(180deg);
+}
+
+.phase > summary .later {
+  font-size: 12px;
+}
+
+.number {
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.phase[open] .number {
+  color: var(--accent);
+}
+
+.steps {
+  margin: 0 var(--pad) 13px 52px;
+}
+
+.step {
+  border-top: 1px solid var(--line);
+}
+
+:where(.steps) .step > summary {
+  grid-template-columns: auto minmax(0, 1fr) auto 14px;
+  gap: 10px;
+  font-size: 14px;
+  padding: 9px 6px 9px 10px;
+  font-weight: 500;
+}
+
+:where(.steps) .step > summary b {
+  font-weight: 500;
+}
+
+.step > summary > span:first-child {
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.step.focused {
+  background: var(--selected);
+  border-left: 3px solid var(--focus);
+}
+
+:where(.steps) .focused > summary {
+  padding-left: 13px;
+}
+
+.focused > summary b {
+  font-weight: 650;
+}
+
+.explanation {
+  padding: 5px 15px 16px;
+}
+
+.explanation > * + *,
+.case > * + *,
+.linked + .linked {
+  margin-top: 10px;
+}
+
+.explanation .button {
+  font-size: 13px;
+  min-height: 34px;
+}
+
+.explanation details {
+  font-size: 14px;
+}
+
+.rail {
+  border-left: 1px solid var(--line);
+  background: var(--rail);
+  padding: 18px 21px;
+  font-size: 14px;
+}
+
+.rail section + section {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.rail h2 {
+  font-size: 14px;
+  font-weight: 620;
+  margin: 0 0 9px;
+}
+
+.rail section > * + * {
+  margin-top: 6px;
+}
+
+.rail code {
+  display: block;
+  color: var(--link);
+}
+
+.rail a {
+  font-size: 13px;
+  display: inline-block;
+}
+
+.rail small {
+  font-size: 12px;
+}
+
+.rail .verified {
+  margin-block: 5px;
+}
+
+.rail .doc-link {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.doc-link + .doc-link {
+  margin-top: 12px;
+}
+
+.preview,
+.case {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 12px;
+  border-radius: var(--radius);
+}
+
+.case p {
+  white-space: pre-wrap;
+}
+
+.preview summary {
+  color: var(--link);
+}
+
+.preview[open] summary {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+}
+
+.markdown {
+  font-size: 15px;
+  line-height: 1.58;
+}
+
+.markdown a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.markdown h1 {
+  font-size: 21px;
+}
+
+.markdown h2 {
+  font-size: 18px;
+}
+
+.markdown > * {
+  margin-top: 12px;
+}
+
+.markdown li + li {
+  margin-top: 6px;
+}
+
+.markdown pre {
+  white-space: pre-wrap;
+  background: var(--pale);
+  padding: 10px;
+}
+
+.markdown img {
+  display: none;
+}
+
+.board-info {
+  margin-block: 12px;
+}
+
+.board-info .sync {
+  margin-top: 0;
+}
+
+.board-scope {
+  gap: 12px 32px;
+}
+
+.board-scope dd,
+.item-status dd {
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.work-items-heading {
+  align-items: start;
+  gap: 12px;
+}
+
+.work-items-actions {
+  align-items: start;
+  gap: 12px;
+}
+
+.work-items-actions > .path-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.ticket-filters {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: var(--gap);
+}
+
+.ticket-status-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ticket-filters [aria-current='page'] {
+  color: var(--link);
+  background: var(--action-soft);
+  border-color: var(--link);
+}
+
+.ticket-scope-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content;
+  align-items: end;
+  gap: 10px;
+}
+
+.ticket-scope-filter label {
+  min-width: 0;
+}
+
+.ticket-scope-filter select {
+  margin-top: 4px;
+}
+
+.ticket-status-filter input {
+  flex: 1 1 230px;
+  max-width: 320px;
+}
+
+@media (width <= 540px) {
+  .ticket-scope-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-status-filter input {
+    max-width: 100%;
+  }
+}
+
+#items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--gap);
+}
+
+.ticket {
+  display: grid;
+  align-self: start;
+  gap: 14px;
+  min-width: 0;
+  padding: var(--pad);
+  scroll-margin: var(--gap);
+}
+
+.ticket:target,
+.story-block:target {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ticket h2 {
+  margin: 3px 0 6px;
+}
+
+.parent-feature {
+  font-size: 14px;
+}
+
+.item-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.item-status div {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+
+.item-status div:only-child {
+  grid-column: 1 / -1;
+}
+
+.item-status small {
+  font-weight: 400;
+}
+
+.ticket-title {
+  font-weight: 600;
+}
+
+@media (width <= 900px) {
+  .workflow {
+    grid-template-columns: minmax(0, 1fr) 245px;
+  }
+
+  .feature-head {
+    padding: 15px;
+  }
+
+  .rail {
+    padding: 16px;
+  }
+}
+
+@media (width <= 760px) {
+  .workflow-title a {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    min-height: 30px;
+  }
+
+  .workflow {
+    display: block;
+  }
+
+  .rail {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .feature-head {
+    display: block;
+    min-height: 0;
+  }
+
+  .feature-choice {
+    display: flex;
+    justify-content: space-between;
+    min-height: 40px;
+  }
+
+  .feature-choice h1 {
+    font-size: 17px;
+  }
+
+  .pick label {
+    margin-bottom: 4px;
+  }
+
+  .azure {
+    margin-top: 6px;
+  }
+
+  .feature-head .button {
+    margin-top: 10px;
+  }
+
+  .current {
+    padding: 10px 14px;
+    gap: 4px 10px;
+  }
+
+  .phase > summary {
+    grid-template-columns: 15px minmax(0, 1fr) auto 14px;
+    gap: 8px;
+    padding: 11px 14px;
+  }
+
+  .phase > summary b {
+    font-size: 15px;
+  }
+
+  .phase > summary small {
+    font-size: 12px;
+  }
+
+  .steps {
+    margin: 0 10px 12px 14px;
+  }
+
+  :where(.steps) .step > summary {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+
+  .step > summary .verified,
+  .phase > summary .verified {
+    font-size: 11px;
+  }
+
+  .explanation {
+    padding: 6px 11px 14px;
+    font-size: 14px;
+  }
+
+  .explanation .button {
+    min-height: 40px;
+  }
+
+  .markdown {
+    font-size: 14px;
+  }
+
+  .ticket {
+    padding: 14px;
+  }
+
+  .ticket-status-filter input {
+    max-width: none;
+  }
+
+  .board-scope {
+    gap: 8px 16px;
+    font-size: 14px;
+  }
+
+  .workflow-title {
+    padding: 14px;
+  }
+
+  .ticket .button {
+    min-height: 40px;
+  }
+}

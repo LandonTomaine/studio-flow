@@ -1,0 +1,12 @@
+@model BoardView
+<div class="sync row wrap">
+    <span id="local-updates" role="status"></span><span class="grow"></span>
+    @if (Model.Snapshot is not null)
+    {
+        <span>Last board sync <time datetime="@Model.Snapshot.At.ToString("O")">@Model.Snapshot.At.ToString("HH:mm:ss") UTC</time></span>
+    }
+    <form method="post" asp-page-handler="Sync" asp-route-filter="@(ViewData["WorkItemFilter"] as string)"
+          asp-route-area="@(ViewData["WorkItemArea"] as string)" asp-route-iteration="@(ViewData["WorkItemIteration"] as string)">
+        <button type="submit" class="link" id="sync-now"><svg class="icon small" aria-hidden="true"><use href="/icons.svg#sync"/></svg>Sync board</button>
+    </form>
+</div>

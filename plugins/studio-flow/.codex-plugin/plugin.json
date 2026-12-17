@@ -1,0 +1,11 @@
+{
+  "name": "studio-flow",
+  "version": "1.0.18",
+  "description": "Set up a local Studio Flow project with guided repository and board checks.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Studio Flow",
+    "shortDescription": "Guide local project setup",
+    "category": "Productivity"
+  }
+}

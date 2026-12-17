@@ -1,0 +1,65 @@
+@model FeatureModel
+@{
+    var view = Model.View!;
+    var map = Model.Workspace.Map;
+    var rev = view.Git.Revision;
+    var links = Model.Board.PullRequests(view.Id);
+}
+<aside class="rail" aria-label="Feature evidence">
+    @if (Model.Board.Stories(view.Id).Length > 0)
+    {
+        <section id="linked-work" tabindex="-1">
+            <div class="spread wrap"><h2>Linked work</h2><a href="/projects/@map.Key/tickets">Work items <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a></div>
+            <partial name="_Linked" model="@((Model, true))" />
+        </section>
+    }
+    @if (links.Length > 0)
+    {
+        <section><h2>Pull requests</h2><partial name="_PullRequests" model="Model"/></section>
+    }
+    <section>
+        <h2>Feature documents</h2>
+        @if (view.Files.Documents.Count == 0) { <small>No drafts yet</small> }
+        @foreach (var (name, text) in view.Files.Documents)
+        {
+            var label = name switch { "PRD.md" => "Product requirements", "TDD.md" => "Technical design", _ => "Story and criteria" };
+            var proof = view.Files.Shared?.Artifacts.SingleOrDefault(a => a.Name == name && a.Hash == Digest.Of(text));
+            var approved = view.Files.Pending?.Artifacts.Any(a => a.Name == name && a.Hash == Digest.Of(text)) == true;
+            <div class="doc-link">
+                <a href="#doc-@name" id="open-@name" data-reveal>@label <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+                @if (proof?.Published is not null && view.Shared)
+                {
+                    <a href="@proof.Published" target="_blank" rel="noopener"><partial name="_Verified" model="@("Published attachment")"/></a>
+                }
+                else if (proof is not null && view.Shared) { <partial name="_Verified" model="@("Reviewed in Home Repo")"/> }
+                else if (approved) { <small>Approved · publication pending</small> }
+                else if (proof is not null) { <small>Shared push pending</small> }
+                else { <small>Draft in Home Repo</small> }
+            </div>
+        }
+        @if (view.Files.Cases.Length > 0) { <a id="review-cases" href="#cases" data-reveal>Acceptance cases (@view.Files.Cases.Length)</a> }
+    </section>
+    @if (view.Shared && view.Files.Shared!.Deliveries.Length > 0 && !Model.Options.Any(o => o.Existing is not null))
+    {
+        <section><h2>Validated code</h2><partial name="_SharedTests" model="Model"/></section>
+    }
+    <section>
+        <h2>Team and repos</h2>
+        <a href="@map.Scope.BoardUrl" target="_blank" rel="noopener">@map.Scope.Team <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+        <small>@map.Scope.Area · @Model.Board.Snapshot?.Definition.Iteration</small>
+        <h3>Home Repo</h3>
+        <p>@SetupGuide.RepoName(map.HomeRemote)</p>
+        <code>features/@view.Id@(rev is null ? "" : " · " + rev[..7])</code>
+        @if (view.Shared)
+        {
+            <partial name="_Verified" model="@($"Checkpoint pushed · {map.Trunk}")"/>
+        }
+        else if (rev is not null) { <small>Local commit · push pending</small> }
+        else { <small>Awaiting shared checkpoint</small> }
+        @if (view.Git.Problem is not null) { <small class="warning">@view.Git.Problem</small> }
+        <a href="/projects/@map.Key/settings">Code repos and settings</a>
+    </section>
+    <section>
+        <partial name="_ProjectDraft" model='@(new ProjectDraft(map.Key, "new-feature"), "features")'/>
+    </section>
+</aside>

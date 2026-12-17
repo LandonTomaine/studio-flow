@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="../../docs/working/codex-delivery.md" LogicalName="StudioFlow.CodexDelivery" />
+  </ItemGroup>
+</Project>

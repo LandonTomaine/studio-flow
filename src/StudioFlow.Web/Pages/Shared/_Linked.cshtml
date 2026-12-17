@@ -1,0 +1,17 @@
+@model (FeatureModel Page, bool WithRun)
+@foreach (var item in Model.Page.Board.Stories(Model.Page.View!.Id))
+{
+    <div class="linked">
+        <a href="@Model.Page.Workspace.Map.Scope.WorkItem(item.Id)" target="_blank" rel="noopener">#@item.Id · @item.Title</a>
+        <small>@item.Type · @item.State · @(item.Column ?? "Position unavailable")</small>
+        @if (Model.WithRun)
+        {
+            <a class="path-link" href="/projects/@Model.Page.Workspace.Key/tickets#item-@item.Id">View work item <span class="sr">#@item.Id</span><svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+        }
+        @if (Model.WithRun && Model.Page.Options.FirstOrDefault(x => x.Item.Id == item.Id)?.Existing is { } run)
+        {
+            <a id="evidence-@item.Id" href="/projects/@run.Project/runs/@run.Id" aria-label="@run.Status · View run for @item.Label #@item.Id">@run.Status · View run</a>
+            <partial name="_Tested" model="run" />
+        }
+    </div>
+}

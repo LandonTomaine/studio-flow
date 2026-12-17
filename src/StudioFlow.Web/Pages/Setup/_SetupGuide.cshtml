@@ -1,0 +1,17 @@
+@model SetupGuide
+@if (!Model.Ready || Model.Project.Setup is { Saved: false })
+{
+    var next = Model.Project.Setup?.Next() ?? "2";
+    <section class="panel setup-next spread wrap" aria-labelledby="setup-next">
+        <div>
+            <h2 id="setup-next">Finish project setup</h2>
+            @if (next == "done") { <p>@Model.Targets.Values.First(t => !t.Ready).Message</p> }
+            else
+            {
+                var step = StudioFlow.Application.Projects.FinishSetup.SetupStatus.Groups.SelectMany(g => g.Steps).Single(s => s.Number == next);
+                <p>@next · @step.Title</p>
+            }
+        </div>
+        <a class="button primary" href="/projects/@Model.Project.Key/setup">Open Project Setup</a>
+    </section>
+}

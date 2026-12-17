@@ -1,0 +1,80 @@
+@model (string Key, Guid? RunId)
+@inject Studio Studio
+@{
+    var state = Studio.Runner.Status();
+    var mode = state.Mode;
+    var runs = Studio.Runs.List();
+    var active = runs.FirstOrDefault(r => r.Id == state.Active);
+    var uncertain = runs.FirstOrDefault(r => r.HoldsSlot && r.Id != state.Active);
+    var pending = runs.FirstOrDefault(r => r.InFlight && !r.Held && r.Id != state.Active && !r.HoldsSlot);
+    var queue = runs.Where(r => r.Stage == Stage.Queued && !r.Held && r.Id != state.Active).ToArray();
+    var here = queue.FirstOrDefault(r => r.Project == Model.Key && r.Id == Model.RunId);
+    var label = mode switch
+    {
+        RunnerMode.Running when state.Active.HasValue => "Runner active",
+        RunnerMode.Running when uncertain is not null => "Runner waiting",
+        RunnerMode.Running when pending is not null || queue.Length > 0 => "Runner ready",
+        RunnerMode.Running => "Runner idle",
+        RunnerMode.Unconfirmed => "Runner status unknown",
+        _ => $"Runner {mode.ToString().ToLowerInvariant()}"
+    };
+    var hint = mode switch
+    {
+        RunnerMode.Offline when here is not null => $"Ticket #{here.Story} is queued. Start when you’re ready.",
+        RunnerMode.Offline when pending is not null || queue.Length > 0 => "Start the runner to pick up waiting tickets.",
+        RunnerMode.Offline => null,
+        RunnerMode.Starting => "Waiting for the runner to connect.",
+        RunnerMode.Unconfirmed => "Check the runner on this computer before trying again.",
+        RunnerMode.Draining => "Finishing the current work, then exiting. The queue stays saved.",
+        RunnerMode.Stopping => "Exiting after any review in progress. The queue stays saved.",
+        RunnerMode.Paused when state.Active.HasValue => "This turn will finish. Resume to take new work or drain to exit.",
+        _ when state.Active.HasValue => "Pause waits after this turn. Drain exits after it. Stop is available between turns.",
+        RunnerMode.Paused => "Resume to pick up waiting work. Drain and Stop exit without clearing the queue.",
+        _ => "Drain finishes the current turn and exits. Stop exits only between turns."
+    };
+}
+<form class="panel machine" id="runner-controls" data-runner="@mode" method="post" asp-page="/Runner/Runs"
+      asp-route-key="@Model.Key" asp-page-handler="Runner" aria-label="Runner controls">
+    <input type="hidden" name="version" value="@state.Version" />
+    <div class="runner-state row wrap" role="status">
+        <strong class="row"><svg class="icon" aria-hidden="true"><use href="/icons.svg#monitor"/></svg>@label</strong>
+        @if (active is not null)
+        {
+            <a href="/projects/@active.Project/runs/@active.Id" id="runner-active">Current · #@active.Story</a>
+        }
+        @if (uncertain is not null)
+        {
+            <a href="/projects/@uncertain.Project/runs/@uncertain.Id" id="runner-review">Check the previous turn for #@uncertain.Story</a>
+        }
+        @if (pending is not null)
+        {
+            <a href="/projects/@pending.Project/runs/@pending.Id" id="runner-pending">Pending work on #@pending.Story</a>
+        }
+        @if (queue.Length > 0) { <span class="badge waiting">@queue.Length queued</span> }
+        <span>All projects · 1 at a time</span>
+    </div>
+    <div class="runner-actions row wrap">
+        @if (mode == RunnerMode.Offline)
+        {
+            <button class="button primary" id="runner-start" name="command" value="start">Start runner</button>
+        }
+        else if (mode is RunnerMode.Running or RunnerMode.Paused)
+        {
+            @if (mode == RunnerMode.Paused)
+            {
+                <button class="button primary" id="runner-resume" aria-label="Resume runner" name="command" value="resume">Resume</button>
+            }
+            else
+            {
+                <button class="button" id="runner-pause" aria-label="Pause runner" name="command" value="pause">Pause</button>
+            }
+            <button class="button" id="runner-drain" aria-label="Drain runner" name="command" value="drain" aria-describedby="runner-hint">Drain</button>
+            <button class="button" id="runner-stop" aria-label="Stop runner" name="command" value="stop" disabled="@(state.Active is not null)" aria-describedby="runner-hint">Stop</button>
+        }
+        else
+        {
+            <button class="button" type="button" id="runner-check" aria-label="Check runner status again">Check again</button>
+        }
+    </div>
+    @if (hint is not null) { <p id="runner-hint">@hint</p> }
+</form>

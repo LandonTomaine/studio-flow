@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup Condition="'$(StudioFlowDesktop)' == 'true'">
+    <OutputType>WinExe</OutputType>
+    <AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>runtime</AppHostRelativeDotNet>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StudioFlow.Application/StudioFlow.Application.csproj" />
+    <ProjectReference Include="../StudioFlow.Infrastructure/StudioFlow.Infrastructure.csproj" />
+    <PackageReference Include="Markdig" />
+    <EmbeddedResource Include="../../docs/about-sources.md" LogicalName="StudioFlow.Credits" />
+    <EmbeddedResource Include="../../docs/how-it-works.md" LogicalName="StudioFlow.HowItWorks" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,59 @@
+@model StudioFlow.Application.Projects.FinishSetup.SetupStatus
+@{
+    var state = Model;
+    var repos = state.Project.Setup?.Repos ?? [];
+    var joined = state.Project.Setup?.Joined == true;
+}
+@if (state.Step == "6.2")
+{
+    @if (state.Project.Setup?.ContextPlan is { } plan)
+    {
+        <p><strong>Docs review</strong> @plan</p>
+    }
+    <p>Home Repo settings · <code>@System.IO.Path.GetFullPath(state.MapFile, state.Project.Home)</code></p>
+    <p>@(joined ? "Check the team’s existing files in Codex. Ask the team about any missing settings." : "Approved edits stay in your checkout until you share them through Git.")</p>
+}
+else
+{
+    @foreach (var repo in repos)
+    {
+        var target = state.Project.Map.Targets.Single(t => t.Name == repo.Name);
+        var name = SetupGuide.RepoName(target.Remote);
+        @if (state.Step == "3" && !repo.ExistingChecksReviewed)
+        {
+            <p>Review what @name already runs locally or in CI before choosing a test command.</p>
+        }
+        else if (state.Step == "4" && repo.QualityPlan is null)
+        {
+            <p>@name: keep the current checks, or agree which gaps to address. You can skip optional additions.</p>
+        }
+        else if (state.Step == "5.1" && repo.Fast is null)
+        {
+            @if (repo.Inspection.Suggested is { } suggested)
+            {
+                <p>Use <code>@suggested</code> for @(name)’s fast check?</p>
+            }
+            else { <p>Which quick test command should @name use?</p> }
+        }
+        else if (state.Step == "5.2" && repo.Full is null)
+        {
+            @if (repo.Policies is null) { <p>Check @name’s PR rules in Codex before deciding.</p> }
+            else if (repo.Policies.Length > 0) { <p>@name · Use the required PR checks @string.Join(", ", repo.Policies)?</p> }
+            else { <p>@name has no required PR build. Check for other PR tests before choosing a full command to run here.</p> }
+        }
+        else if (state.Step == "6.1" && repo.Workflow is null)
+        {
+            <p>@name · Confirm the branch, review rules and what the demo should show. You can choose Feature templates now or later.</p>
+        }
+        else if (state.Step == "6.4" && repo.Proof is null)
+        {
+            <p>@name · Confirm and run <code>@repo.Fast</code> in Codex.</p>
+            @if (repo.Full?.Full is { } full && full != repo.Fast) { <p>Full suite · <code>@full</code></p> }
+        }
+    }
+    @if (state.Step is "3" or "4" or "5.1" or "5.2" && state.Coverage.Length > 0)
+    {
+        <a href="#quality-checks">Review checks by repo</a>
+    }
+    @if (joined && state.Step is "5.1" or "5.2" or "6.1") { <p>Ask your team to finish these settings in the Home Repo. Joining won’t replace them.</p> }
+}

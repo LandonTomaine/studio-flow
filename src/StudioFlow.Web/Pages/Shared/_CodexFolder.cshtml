@@ -1,0 +1,12 @@
+@model (string? Folder, string Prefix)
+@if (Model.Folder is { } folder)
+{
+    <p>Check that <strong>Codex → Local</strong> shows this folder. Nothing is sent until you press Enter.</p>
+    <div class="row wrap"><code id="@(Model.Prefix)-folder">@folder</code>
+        <button type="button" class="link" data-copy="@folder" data-copied="Folder copied">Copy folder</button>
+    </div>
+}
+else
+{
+    <p>In <strong>Codex → Local</strong>, choose the Studio Flow app folder or the source folder containing <code>StudioFlow.slnx</code>.</p>
+}

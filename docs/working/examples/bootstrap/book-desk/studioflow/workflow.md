@@ -1,0 +1,13 @@
+# Deliver one Book Desk ticket
+
+Use the approved User Story or Bug and [code examples](../docs/development/working-on-the-code.md). Follow the [Git guide](../docs/development/branching-and-commits.md). Do not expand the ticket or change team rules.
+
+1. **Confirm the work.** Match the ticket and code repo. Locate its existing branch, receipt or PR. Continue only when the scope and target match. Fetch the remote base for new work, or reuse the verified branch on resume.
+2. **Plan the change.** Before editing, say what you will change and how you will check each acceptance criterion. Keep it short. Reuse existing patterns and choose the smallest complete change. No new abstractions, dependencies, or cleanup unless the ticket needs them.
+3. **Build and demo.** Implement and run the [agreed checks](../docs/quality.md) on the intended commit. Show what passed for each acceptance criterion. For example, `node src/desk.mjs --available --find ocean` returns `Ocean Atlas (1)`. Say what wasn't verified.
+4. **Review your diff.** Compare the change and test results with the ticket. Remove anything the ticket does not need. Say what you could not verify.
+5. **Open or update the PR.** For queued work, reuse or open one ticket-linked PR without a second workflow approval. In interactive mode, confirm before publishing. Include the result and one demo link for the tested revision. For UI work, use `demo.html` with the tested commit. Use screenshots with short captions if they help. No video or GIFs.
+6. **Wait for checks or review.** Say which result is pending and link the PR. Resume when the result is available. Fix in-scope failures or review requests, rerun affected checks, and refresh the evidence.
+7. **Ready for Validate.** Checks, evidence and independent review match the current revision. Hand back the PR and demo. A teammate moves the ticket to Validate. Sign Off and merge stay with the team.
+
+**Recover or block.** Check the existing workspace, receipt and PR before repeating a write. Reuse verified work. Stop on denial, unclear scope or an unresolved decision. Say what happened and who needs to do what.

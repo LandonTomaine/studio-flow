@@ -1,0 +1,53 @@
+@page "/projects/{key}"
+@model ProjectModel
+@{
+    var setup = Model.Setup;
+    var map = setup.Project.Map;
+    var features = Model.Board.Features.Where(f => ProjectMembership.TagIssue(map.Key, f) is null).Take(3).ToArray();
+}
+<div class="project-home">
+    <div class="spread wrap project-head">
+        <h1>Project home</h1>
+        <a class="path-link" id="project-setup" href="/projects/@map.Key/setup">Project setup <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+    </div>
+    @if (!setup.Complete)
+    {
+        var required = setup.Checklist().Where(i => !i.Step.Optional).ToArray();
+        <section class="panel focus-card" id="continue-setup" aria-labelledby="setup-next">
+            <div class="spread wrap">
+                <h2 id="setup-next">Finish project setup</h2>
+                <span class="badge waiting">@required.Count(i => i.Done) of @required.Length done</span>
+            </div>
+            <p>Next · <strong>@setup.Step · @setup.Title</strong></p>
+            @if (setup.Problem is { } problem) { <p class="warning">@problem</p> }
+            <a class="button primary" href="/projects/@map.Key/setup">Continue setup <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+        </section>
+    }
+    <partial name="_Connection" model="Model.Board" />
+    <div class="work-paths">
+        <section class="panel work-path">
+            <h2>@(features.Length > 0 ? "Continue a feature" : "Plan a feature")</h2>
+            @if (features.Length > 0)
+            {
+                <div class="options">
+                @foreach (var feature in features)
+                {
+                    <a href="/projects/@map.Key/features/@feature.Id"><span>@feature.Title<small>#@feature.Id · @feature.State</small></span><svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+                }
+                </div>
+            }
+            else { <p>Agree on the change and break it into tickets.</p> }
+            <a class="path-link" href="/projects/@map.Key/features">Browse features <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+            <partial name="_ProjectDraft" model='@(new ProjectDraft(map.Key, "new-feature"), "home")'/>
+        </section>
+        <section class="panel work-path">
+            <h2>Work on one item</h2>
+            <p>Find a story or bug on the board and work on it with Codex.</p>
+            <a class="azure" href="@map.Scope.BoardUrl" target="_blank" rel="noopener">
+                @map.Scope.Team · @map.Scope.Board <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg>
+            </a>
+            <a class="path-link" href="/projects/@map.Key/tickets">Browse work items <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+            <partial name="_ProjectDraft" model='@(new ProjectDraft(map.Key, "ticket"), "home")'/>
+        </section>
+    </div>
+</div>

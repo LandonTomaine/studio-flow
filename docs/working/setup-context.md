@@ -1,0 +1,27 @@
+# Context engineering
+
+
+**2 Context engineering.** Start by saying: “I’ll use what I find in the repo and what you tell me to draft the docs. You’ll read the actual drafts here before anything changes in Git.” Help the next teammate run the project and change it safely. Resume at the first unresolved row below; keep decisions already made. Inspect the registered checkout, not another copy of its old docs. Leave old maps and workflow drafts until step 6.
+
+**Use the example before proposing a layout.** If the repo has no useful docs index, open the [Book Desk layout](examples/bootstrap/book-desk/docs/README.md) for a small repo. For a repo with distinct product workflows, multiple layers, or separate test suites, open the [Lending index](examples/bootstrap/book-desk-lending/docs/README.md) and follow its product, architecture, development and testing links to see the separate files. Use its structure, not its policies or prose. Keep any useful existing structure.
+
+[Run Grill Me](setup-actions.md#how-to-grill) using this checklist for each code repo. Work down the rows. Batch only independent questions; wait for the developer when a decision is open. For each gap, ask what the team wants a newcomer to know or avoid, show one relevant example, and recommend an answer. A generic “Does this plan look right?” is not the interview.
+
+| Cover before drafting the docs | What to establish |
+| --- | --- |
+| **Run and onboard** | Confirm the startup command, prerequisites and required local configuration. Distinguish what's needed to start the app from what's needed to sign in or use optional services. Say what actually started, what was only inspected, and what couldn't be verified. Check how a fresh agent gets from root AGENTS.md to the right docs. |
+| **Product and shared language** | Identify current audiences and main workflows. Use examples to distinguish roles, rules and terms. Use a short glossary only when several shared terms need a reference of their own. One screen is not a product overview. Do not infer availability from a route or test alone; ask about meaningful ambiguity. Leave future scope to Feature refinement. |
+| **Architecture** | Confirm key layer and dependency boundaries. Link to an enforcing test or an ADR if present; ask whether an inferred pattern is a rule before documenting it as one. |
+| **Development** | Check non-obvious coding conventions and identify canonical examples from relevant parts of the repo, such as a backend slice and a UI change. Reuse any team Git guide; settle missing branch and commit policy at 6.1. |
+| **Testing** | Identify the team's test layers and what each proves. Point to canonical tests and important gaps a newcomer could miss. Leave new checks for 4 and command selection for 5. |
+
+Show progress in plain language. Each row needs a concrete repo path or observation, a confirmed team answer, or a reason it doesn't apply. A row with a material unanswered question stays open. A working README, a single product example, or a passing test cannot clear the other rows.
+
+**Check how a fresh agent finds the docs.** Start from AGENTS.md (or the team's configured equivalent), then follow its routes for product and for code or tests. Fix missing or vague routes in the drafts. On an undocumented, multi-area repo, start with a short README, a short AGENTS.md, a task-based docs index, and separate short pages for product, architecture, coding and testing. Split terminology or backend/frontend guidance only when it needs to be read separately; combine pages normally read together. Link to good code and tests rather than restating them. Don't add empty folders, duplicate rules, backlog docs, or copies of tickets.
+
+- **No changes needed:** Show the existing paths and how they cover the checklist. Ask whether to keep them as-is.
+- **Changes needed:** When all rows are settled, draft the actual Markdown. Show the exact repo-relative paths and the complete text for new files or exact diffs for existing files. You can put longer drafts in an openable local review document, but show the path and make the text available before asking for approval. A file list, summary, or “ready for review” alone is not a draft. No separate plan approval.
+
+Before review, check the relative file links and heading anchors in the proposed docs, including links between drafts. Fix broken routes before showing them. Say “Review the draft docs. No repo files have changed.” Invite edits, show the revised text, and wait for explicit approval of the actual drafts. A yes to an interview answer or a file list is not approval. On resume, a prior proposal is background, not approval; continue at the first unresolved row, or draft if all rows were already settled.
+
+After approval, save one Markdown review copy under the Studio Flow data folder at `context-drafts/KEY.md`, outside all registered repos. Include the target repo and relative path for each exact approved draft or diff. Do not include secrets. This copy is local to Studio Flow, not a repo edit. Record a short receipt with `inspect --confirmed S "Approved docs drafts: context-drafts/KEY.md"` using the actual key; for no changes, record which existing docs were kept instead. Reread status before advancing. If the copy cannot be saved, stay at Step 2. If the developer revises drafts after Step 2 was saved, review the new text first and update the local copy only with their approval; do not rerun inspection.

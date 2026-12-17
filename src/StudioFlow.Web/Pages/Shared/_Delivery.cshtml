@@ -1,0 +1,73 @@
+@model FeatureModel
+@if (Model.Options.Any(o => o.NeedsSetup))
+{
+    <a href="/projects/@Model.Workspace.Key/setup">Open Project Setup</a>
+}
+@if (Model.Options.Length == 0) { <p>Link a reviewed User Story or Bug to this Feature first.</p> }
+@if (Model.Menu is not null) { <partial name="_QueueAccess"/> }
+@foreach (var option in Model.Options)
+{
+    <div class="story-block" id="story-@option.Item.Id">
+        <a href="@Model.Workspace.Map.Scope.WorkItem(option.Item.Id)" target="_blank" rel="noopener">#@option.Item.Id · @option.Item.Title</a>
+        <small>@option.Item.Type · @option.Item.State · @(option.Item.Column ?? "Column unavailable")</small>
+        @if (option.Existing is { } run)
+        {
+            <div class="row wrap story-action">
+                <a class="button primary" id="view-run-@run.Story" href="/projects/@run.Project/runs/@run.Id" aria-label="View run for @option.Item.Label #@run.Story" aria-describedby="status-@run.Story">View run <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+                <strong id="status-@run.Story" class="@(run.Held || run.Stage == Stage.Blocked || run.PollError is not null || run.AwaitingPermission ? "warning" : "")">@run.Status</strong>
+            </div>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Queue" asp-route-key="@Model.Workspace.Key" asp-route-id="@Model.View!.Id">
+                <input type="hidden" name="id" value="@Model.View!.Id" />
+                <input type="hidden" name="story" value="@option.Item.Id" />
+                <input type="hidden" name="target" value="@option.Target" />
+                <input type="hidden" name="revision" value="@option.Item.Rev" />
+                <p class="help" id="reason-@option.Item.Id">@(option.Allowed
+                    ? $"Code repo · {SetupGuide.RepoName(Model.Workspace.Map.Targets.Single(t => t.Name == option.Target).Remote)}"
+                    : option.Message)</p>
+                @if (option.Allowed && Model.Menu is { } menu)
+                {
+                    <partial name="_TicketOptions" model="@(new QueueForm(menu, Model.Workspace.Key, option.Item.Id))"/>
+                }
+                <div class="row wrap story-action">
+                    @if (option.PreviousRun is Guid previous)
+                    {
+                        <a class="button" href="/projects/@Model.Workspace.Key/runs/@previous">View run</a>
+                    }
+                    else if (option.Allowed && option.Target is string target)
+                    {
+                        <button type="submit" formnovalidate formaction="@($"/projects/{Model.Workspace.Key}/features/{Model.View!.Id}?handler=Work")"
+                                name="choice" value="@Model.Protect(option.Item, target)" id="work-@option.Item.Id" class="button primary"
+                                aria-label="Work in Codex on @option.Item.Label #@option.Item.Id" aria-describedby="work-help">
+                            Work in Codex
+                        </button>
+                    }
+                    @if (Model.RunnerEnabled && !Model.RunnerCanQueue && option.Allowed)
+                    {
+                        @if (Model.RunnerOffline)
+                        {
+                            <button type="submit" form="runner-controls" name="command" value="start" class="button">Start runner</button>
+                        }
+                        else { <a class="button" href="#runner-controls">Check runner controls</a> }
+                    }
+                    else if (Model.RunnerCanQueue)
+                    {
+                        <button type="submit" class="button" id="queue-@option.Item.Id" disabled="@(!option.Allowed || Model.Menu?.CanChoose != true)" aria-describedby="reason-@option.Item.Id">
+                            @(option.Item.Column is "Sign-off" or "Sign Off" ? "Queue for rework" : $"Queue {option.Item.Label}")
+                        </button>
+                    }
+                </div>
+            </form>
+        }
+    </div>
+}
+@if (Model.Options.Any(o => o.Allowed))
+{
+    <small id="work-help"><strong>Work in Codex</strong> opens a draft. You decide when to send it.</small>
+    @if (Model.RunnerEnabled)
+    {
+        <small><strong>Queue</strong> lets the runner edit, test, push, open a linked PR and address feedback. Your team moves the ticket to Validate.</small>
+    }
+}

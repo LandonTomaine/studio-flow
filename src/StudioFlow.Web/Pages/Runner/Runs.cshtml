@@ -1,0 +1,243 @@
+@page "/projects/{key}/runs/{runId:guid?}"
+@model RunsModel
+@{ var key = Model.Workspace.Key; }
+<div data-live data-queue-sensitive data-key="@key" data-feature="@Model.Current?.Feature">
+    @if (Model.Current is not { } run)
+    {
+        <section class="panel run-list">
+            <h1>Runs</h1>
+            @if (Model.Runs.Length == 0)
+            {
+                <p>No runs yet. <a href="/projects/@key/tickets">Browse work items</a> to choose a ticket.</p>
+            }
+            @foreach (var row in Model.Runs)
+            {
+                <a class="spread wrap" href="/projects/@key/runs/@row.Id">
+                    <span>#@row.Story · @row.Title<small>@(row.Feature is int parent ? $"Feature #{parent}" : row.TicketType == "Bug" ? "Standalone bug" : "Standalone story")@(row.Pr is null ? "" : $" · PR #{row.Pr.Number}")</small></span>
+                    <strong class="badge @Tone(row)">@Model.Status(row) <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></strong>
+                </a>
+            }
+        </section>
+    }
+    else
+    {
+        var canTakeOver = run.ContinuedIn is null && (!run.CodexDelivery || !run.RequiresNewChat && !run.ReviewerLocked && !run.UnconfirmedTurn) && run.Thread.HasValue && run.Stage != Stage.Closed && run.Hold != Hold.TakenOver;
+        var canPause = false;
+        var statusTone = Tone(run);
+        var canReturn = run.ContinuedIn is null && run.CanContinueInNewChat && Model.RunnerEnabled;
+        <div class="spread wrap run-heading">
+            <a class="eyebrow" href="@Model.Workspace.Map.Scope.WorkItem(run.Story)" target="_blank" rel="noopener">@run.TicketType #@run.Story <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+            <a class="path-link" href="/projects/@key/tickets#item-@run.Story"><span aria-hidden="true">←</span> Back to work items</a>
+        </div>
+        <h1>@run.Title</h1>
+        <section class="run-view">
+            <div class="panel focus-card run-head">
+                <div class="spread wrap">
+                    <h2><span id="run-status" role="status" class="@statusTone">@Model.Status(run)</span></h2>
+                    @if (run.Feature is int feature)
+                    {
+                        <a href="/projects/@key/features/@feature">Feature #@feature</a>
+                    }
+                    else { <span>@(run.TicketType == "Bug" ? "Standalone bug" : "Standalone story")</span> }
+                </div>
+                @if (run.ContinuedIn is Guid nextRun)
+                {
+                    <p class="note"><a href="/projects/@key/runs/@nextRun">Open the continuation</a>. This chat is kept for reference.</p>
+                }
+                else if (!canReturn && run.Guidance is { } guidance) { <p class="note" id="run-message">@guidance</p> }
+                else if (FailedBuild(run)) { <p class="warning">A required PR build failed. See the result below.</p> }
+                else if (run.VerifiedHandoff) { <p>Checks and review passed. The PR is still open.</p> }
+                @if (run.ContinuesRun is Guid previousRun)
+                {
+                    <p class="help">Continued from an earlier run. <a href="/projects/@key/runs/@previousRun">Previous run</a></p>
+                }
+                @if (!Model.RunnerEnabled && run.Stage != Stage.Closed)
+                {
+                    <p class="help">Runner and queueing are off. <a href="/projects/@key/settings#runner-option">Project settings</a></p>
+                }
+                @if (!run.CodexDelivery && run.Interruption != Interruption.None) { <p id="interruption">Turn interruption · @run.Interruption</p> }
+                <form id="ticket-actions" method="post" class="row wrap run-controls" asp-route-key="@key" asp-route-runId="@run.Id">
+                    <input name="runId" type="hidden" value="@run.Id"/>
+                    @if (run.Pr is { } pull)
+                    {
+                        <a class="button primary" id="run-pr" href="@pull.Url" target="_blank" rel="noopener">Open PR #@pull.Number <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+                    }
+                    else if (Model.ReviewLink is { } reviewLink)
+                    {
+                        <a class="button primary" id="run-pr" href="@reviewLink.Url" target="_blank" rel="noopener">Open PR #@reviewLink.Number <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+                    }
+                    @if (canTakeOver && run.CodexDelivery)
+                    {
+                        <details id="takeover-details">
+                            <summary class="button primary">Take over in Codex</summary>
+                            <p class="help">Stops the runner turn and opens this chat. Handing back starts a new chat for the same ticket.</p>
+                            <button name="command" value="takeover" id="take-over" class="button primary">Stop turn and open Codex</button>
+                        </details>
+                    }
+                    @if (run.Thread.HasValue && (!run.CodexDelivery || !run.ReviewerLocked && !run.UnconfirmedTurn && (run.Stage == Stage.Closed || run.RequiresNewChat || run.ContinuedIn is not null)))
+                    {
+                        <button name="command" value="open" id="open-codex" class="button @(!canReturn && run.Pr is null && Model.ReviewLink is null ? "primary" : "")" disabled="@run.ReviewerLocked">Open in Codex <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></button>
+                    }
+                    @if (run.Stage != Stage.Closed && run.ContinuedIn is null)
+                    {
+                        @if (run.CodexDelivery && run.ReviewerLocked && run.Stage == Stage.Blocked && !run.Held && !run.NeedsInitialTurnCheck && Model.RunnerEnabled)
+                        {
+                            <button name="command" value="check-reviewer" id="check-reviewer" class="button" disabled="@run.CheckReviewer">Check run</button>
+                        }
+                        else if (run.UnconfirmedTurn && run.Thread.HasValue && (!run.CodexDelivery || run.Held))
+                        {
+                            <button name="command" value="confirm-stop" class="button" id="confirm-stop" disabled="@(run.Interruption == Interruption.Pending)">@(run.CodexDelivery ? "Confirm stop" : "Stop and check runner turn")</button>
+                        }
+                        else if (!run.CodexDelivery && run.ReviewerLocked && run.Stage == Stage.Blocked)
+                        {
+                            <button name="command" value="check-reviewer" id="check-reviewer" class="button" disabled="@(run.CheckReviewer || run.Interruption == Interruption.Pending)">Check original reviewer</button>
+                        }
+                        else if (run.Intent is not null && (run.Held || run.Stage == Stage.Blocked))
+                        {
+                            <button name="command" value="check-update" class="button" id="check-update">Check story update</button>
+                        }
+                        else if (run.CanRetryRejectedModel && Model.RunnerEnabled)
+                        {
+                            <button name="command" value="retry-model" id="retry-model" class="button primary">Choose a different model</button>
+                        }
+                        else if (!run.RequiresNewChat && !run.ReviewerLocked && (run.Held || run.Stage == Stage.Blocked))
+                        {
+                            @if (Model.RunnerEnabled)
+                            {
+                                <button name="command" value="resume" class="button primary" id="resume" disabled="@(run.Interruption == Interruption.Pending || run.ActiveTurn != null)">@(run.CanCheckPrFeedback ? "Have Studio Flow check PR feedback" : "Resume ticket")</button>
+                            }
+                        }
+                        else if (!canReturn && (!run.CodexDelivery || run.InFlight && !run.Held || !run.ReviewerLocked && !run.UnconfirmedTurn))
+                        {
+                            canPause = true;
+                        }
+                    }
+                </form>
+                @if (canReturn)
+                {
+                    <form id="return-to-runner" method="post" class="handoff-card" asp-route-key="@key" asp-route-runId="@run.Id" aria-labelledby="return-title">
+                        <input name="runId" type="hidden" value="@run.Id"/>
+                        <h3 id="return-title">Hand back to the runner</h3>
+                        <p class="help" id="run-message">Finish in Codex first, then check the box below. The runner starts a new chat for this ticket and keeps the old chat for reference.</p>
+                        <label class="row"><input type="checkbox" name="finished" value="yes" required/> I'm done working in Codex.</label>
+                        @if (!Model.RunnerCanQueue) { <p class="help">Start the runner above before handing back.</p> }
+                        <button name="command" value="continue-in-new-chat" class="button primary" id="continue-in-studio" disabled="@(!Model.RunnerCanQueue)">Return to runner</button>
+                    </form>
+                }
+            </div>
+            <div class="panel workflow">
+                <div class="activity">
+                    @if (!run.CodexDelivery)
+                    {
+                        <section class="run-proof" aria-labelledby="proof-title">
+                            <h2 id="proof-title">Demo / verification</h2>
+                            @if (run.Pr is not null && run.PollError is not null) { <p class="warning">Last known results. Check the PR for updates.</p> }
+                            @if (run.Tested is { } receipt)
+                            {
+                                <div class="revision"><strong>Tested commit</strong> <code id="tested-revision">@receipt.Revision</code></div>
+                            }
+                            <partial name="_Tested" model="run"/>
+                        </section>
+                    }
+                    @if (canTakeOver && !run.CodexDelivery || canPause)
+                    {
+                        <section class="ticket-controls" aria-label="Ticket controls">
+                            <div class="row wrap">
+                                @if (canTakeOver && !run.CodexDelivery)
+                                {
+                                    <button form="ticket-actions" name="command" value="takeover" id="take-over" class="button primary">@(run.ReviewerLocked ? "Hold for takeover" : "Take over in Codex")</button>
+                                }
+                                @if (canPause)
+                                {
+                                    <button form="ticket-actions" name="command" value="pause" class="button" id="pause">Pause ticket</button>
+                                    <button form="ticket-actions" name="command" value="stop" class="button" id="stop">Stop ticket</button>
+                                }
+                            </div>
+                            @if (canTakeOver && !run.CodexDelivery)
+                            {
+                                <p class="help">@(run.ReviewerLocked ? "Wait for the original reviewer to be confirmed." : "Taking over pauses this run and stops its current turn.")</p>
+                            }
+                        </section>
+                    }
+                    <span class="help" id="local-updates" role="status"></span>
+                    <partial name="_RunActivity" model="@((run, Model.Status(run), statusTone, Model.ActiveRun == run.Id))" />
+                </div>
+                <aside class="rail" aria-label="Run evidence">
+                    <section>
+                        <h2>Codex conversation</h2>
+                        @if (!run.Thread.HasValue) { <small>Waiting for Codex</small> }
+                        @if (run.Settings is { } settings)
+                        {
+                            <h3 class="run-rail-label">Run settings</h3>
+                            <div id="run-settings">
+                                <dl class="run-choices">
+                                    <dt>Model</dt><dd>@(settings.Model ?? "User default")</dd>
+                                    <dt>Reasoning</dt><dd>@QueueForm.Reasoning(settings.Effort)</dd>
+                                    <dt>Reviewer</dt><dd>@QueueForm.Review(settings.Reviewer)</dd>
+                                </dl>
+                                @if (run.ConfirmedSettings is { } actual)
+                                {
+                                    <small id="confirmed-settings">Confirmed: @actual.Model · @QueueForm.Reasoning(actual.Effort) · @QueueForm.Review(actual.Reviewer)</small>
+                                }
+                            </div>
+                        }
+                        <details class="run-technical" id="run-technical">
+                            <summary>Technical details</summary>
+                            @if (run.Thread.HasValue)
+                            {
+                                <code id="thread-id">@run.Thread</code>
+                                <button class="link" id="copy-thread" disabled="@run.ReviewerLocked" data-copy="@run.Thread">Copy thread ID</button>
+                            }
+                            <small>Model turns started: @run.ModelTurns</small>
+                            @if (run.NativeControls is not null)
+                            {
+                                <small id="native-controls">@run.NativeControls</small>
+                            }
+                            @if (run.NativeApprovals + run.NativeReviewStops > 0)
+                            {
+                                <small>Native reviews: @run.NativeApprovals approved · @run.NativeReviewStops stopped</small>
+                            }
+                        </details>
+                    </section>
+                    <section>
+                        <h2>Code</h2><p>@run.Target</p>
+                        @if (run.CodexDelivery)
+                        {
+                            <span>Branch chosen in Codex</span>
+                        }
+                        else
+                        {
+                            <code>@run.Branch</code>
+                        }
+                        @if (run.RemoteHead is not null) { <small>Remote · @run.RemoteHead[..7]</small> }
+                    </section>
+                    @if (run.Pr is { } pr)
+                    {
+                        <section>
+                            <h2>Review</h2>
+                            <p>@pr.Title</p>
+                            <small>@pr.Status · @(run.Linked ? "Ticket linked" : "Check link")</small>
+                            @if (run.LastPoll.HasValue) { <small>Last check · @run.LastPoll.Value.ToString("u")</small> }
+                            @if (run.NextPoll.HasValue && !run.Held && run.Stage == Stage.Watching) { <small>Next check · @run.NextPoll.Value.ToString("u")</small> }
+                            @if (run.PollError is not null) { <p class="warning">@run.PollError</p> }
+                            <small>Handled review and build issues · @run.Handled.Length</small>
+                        </section>
+                    }
+                    <section>
+                        <h2>Local run</h2>
+                        <details id="local-path"><summary>@(run.CodexDelivery ? "Run folder and ID" : "Worktree and ID")</summary><code>@run.Worktree</code><code id="run-id">@run.Id</code></details>
+                    </section>
+                </aside>
+            </div>
+        </section>
+    }
+</div>
+
+@functions {
+    static bool FailedBuild(Run run) => run.PollError is null &&
+        RunsModel.ChecksFor(run)?.Builds.Any(c => c.Revision == run.Head && c.State == CheckState.Failed) == true;
+    static string Tone(Run run) => run.VerifiedHandoff ? "passed"
+        : run.WaitingForDelivery || run.Held || run.AwaitingWriter || run.CanContinueInNewChat ? "waiting"
+        : run.Stage == Stage.Blocked || run.PollError is not null || FailedBuild(run) ? "failed"
+        : run.AwaitingPermission || run.Stage == Stage.Watching ? "waiting" : "";
+}

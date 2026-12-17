@@ -1,0 +1,27 @@
+@model QueueForm
+@{
+    var saved = Model.Menu.Defaults;
+    var useDefaults = Model.Menu.HasDefaults;
+    var unavailable = Model.Menu.Problem is not null || !Model.Menu.CanChoose;
+    var modelName = Model.Menu.Models.FirstOrDefault(m => m.Id == saved.Model)?.Name;
+}
+<div class="ticket-settings" data-defaults="@(useDefaults ? "yes" : "no")">
+    <input type="hidden" name="choiceSource" value="@(useDefaults ? "defaults" : "ticket")"/>
+    <div class="row wrap queue-summary">
+        <span data-choice-label>
+            @if (useDefaults)
+            {
+                <text>User defaults · @modelName · @QueueForm.Reasoning(saved.Effort) · @QueueForm.Review(saved.Reviewer)</text>
+            }
+            else
+            {
+                <text>@(unavailable ? "User defaults unavailable." : "Choose settings before queueing.")</text>
+            }
+        </span>
+        <a href="/projects/@Model.Key/settings#queue-defaults">@(useDefaults ? "Edit defaults" : "Set user defaults")</a>
+    </div>
+    <details id="ticket-options-@Model.Id" class="ticket-options" open="@unavailable">
+        <summary id="options-@Model.Id">@(useDefaults ? "Override for this ticket" : "Choose for this ticket")</summary>
+        <partial name="_QueueSettings" model="Model"/>
+    </details>
+</div>

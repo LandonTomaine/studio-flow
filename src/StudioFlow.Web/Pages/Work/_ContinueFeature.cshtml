@@ -1,0 +1,24 @@
+@using StudioFlow.Infrastructure.Codex
+@model (ProjectDraft Draft, bool Connected)
+@inject Studio Studio
+@{
+    var folder = Studio.ProductFolder;
+    var prompt = SetupGuide.Prompt(Studio, Model.Draft, Context.Request.Host.Port);
+    var link = Model.Connected ? NativeCodex.DraftLink(folder, prompt) : null;
+}
+<div id="draft-workflow" class="project-draft">
+    @if (link is not null)
+    {
+        <a class="button primary" id="open-workflow" href="@link" rel="noreferrer">
+            Continue Feature in Codex <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg>
+        </a>
+        <small>Opens an unsent draft in Codex.</small>
+    }
+    <details open="@(link is null)">
+        <summary>@(link is null ? "Continue in Codex manually" : "Not opening?")</summary>
+        <partial name="_CodexFolder" model='@(folder, "workflow")' />
+        <p>Paste the prompt into a new Local chat in that folder. Review it before sending.</p>
+        <button type="button" id="copy-workflow" class="link" data-copy="@prompt" data-copy-fallback="text-workflow" data-copied="Copied">Copy prompt</button>
+        <code id="text-workflow">@prompt</code>
+    </details>
+</div>

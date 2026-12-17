@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/StudioFlow.Application/StudioFlow.Application.csproj" />
+  <Project Path="src/StudioFlow.Infrastructure/StudioFlow.Infrastructure.csproj" />
+  <Project Path="src/StudioFlow.Web/StudioFlow.Web.csproj" />
+  <Project Path="src/StudioFlow.Cli/StudioFlow.Cli.csproj" />
+  <Project Path="tests/StudioFlow.Tests/StudioFlow.Tests.csproj" />
+  <Project Path="src/StudioFlow.Runner/StudioFlow.Runner.csproj" />
+  <Project Path="tests/StudioFlow.BrowserHost/StudioFlow.BrowserHost.csproj" />
+</Solution>

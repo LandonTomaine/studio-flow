@@ -1,0 +1,194 @@
+@page "/projects/{key}/features/{id:int?}"
+@model FeatureModel
+@{
+    var p = Model.Workspace;
+    var board = Model.Board;
+    var id = Model.Ticket?.Id;
+    var view = Model.View;
+    var localDraft = view?.LocalDraftReview;
+    var localResume = view?.LocalResume;
+    var shownStep = localResume ?? localDraft ?? view?.Step;
+}
+@if (Model.Handoff is { Draft: { } draft })
+{
+    <partial name="_StoryDraft" model="@(Model.DraftFolder, draft)"/>
+}
+<div data-live data-queue-sensitive data-key="@p.Key" data-feature="@id" data-current="@shownStep?.Number">
+    <partial name="_Connection" model="board" />
+    @if (Model.Problem is not null) { <p role="alert" class="note error">@Model.Problem</p> }
+    <section class="panel feature" aria-labelledby="feature-title">
+        <div class="feature-head spread wrap">
+            <div class="pick">
+                @if (Model.Ticket is null)
+                {
+                    <h1 id="feature-title">Features</h1>
+                }
+                else if (Model.Ticket is { } ticket)
+                {
+                    <label for="feature-picker">Change Feature</label>
+                    <div class="feature-choice">
+                        <h1 id="feature-title">#@ticket.Id · @ticket.Title</h1>
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#down"/></svg>
+                        <select id="feature-picker" data-navigate>
+                            @foreach (var feature in board.Features)
+                            {
+                                <option value="/projects/@p.Key/features/@feature.Id" selected="@(feature.Id == id)">#@feature.Id · @feature.Title</option>
+                            }
+                        </select>
+                    </div>
+                }
+                @if (!board.Features.Any())
+                {
+                    <p id="empty-features">@(board.Connected ? "No Features on this team board yet." : "Can’t load the team board.")</p>
+                    <a href="/projects/@p.Key/settings">Review project settings</a>
+                }
+            </div>
+            @if (Model.Ticket is { } selected)
+            {
+                <a class="azure" href="@p.Map.Scope.WorkItem(selected.Id)" target="_blank" rel="noopener">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#azure"/></svg>
+                    Open Feature in Azure DevOps · @selected.State
+                    <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg>
+                </a>
+            }
+            @if (Model.Ticket is null)
+            {
+                <partial name="_ProjectDraft" model='@(new ProjectDraft(p.Key, "new-feature"), "features")'/>
+            }
+        </div>
+        @if (Model.Ticket is null && board.Features.Any())
+        {
+            <div class="options feature-list" id="feature-list">
+                @foreach (var item in board.Features)
+                {
+                    <a href="/projects/@p.Key/features/@item.Id"><span>#@item.Id · @item.Title</span><small>@item.State</small><svg class="icon" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+                }
+            </div>
+        }
+        @if (view is not null)
+        {
+            <div class="workflow">
+                <div class="outline">
+                    @{
+                        var signal = Model.Signal();
+                        bool Verified(string number) => view.Verified(number) && (number != "5.4" || signal.Tone == "complete");
+                    }
+                    <div class="spread wrap workflow-title">
+                        <h2>Feature workflow</h2>
+                        @if (Model.Options.Length > 0)
+                        {
+                            <a href="#linked-work">Linked work (@Model.Options.Length) <span aria-hidden="true">↓</span></a>
+                        }
+                    </div>
+                    <div class="current spread wrap @signal.Tone" role="status">
+                        @if (localResume is not null)
+                        {
+                            <strong>@localResume.Number · @localResume.Title</strong>
+                            <span>On this computer only · Shared workflow: @view.Step.Number @view.Step.Title</span>
+                        }
+                        else if (localDraft is not null)
+                        {
+                            <strong>@(localDraft.Number == "3.1" ? "Technical design draft" : "Product requirements draft")</strong>
+                            <span>On this computer only · Shared workflow: @view.Step.Number @view.Step.Title</span>
+                        }
+                        else
+                        {
+                            <strong>@view.Step.Number · @view.Step.Title</strong>
+                            <span class="row"><svg class="icon small" aria-hidden="true"><use href="/icons.svg#@signal.Icon"/></svg>@signal.Text</span>
+                        }
+                    </div>
+                    @foreach (var phase in Workflow.Phases)
+                    {
+                        var here = phase.Steps.Contains(shownStep);
+                        var done = Verified(phase.Steps[^1].Number);
+                        <details open="@here" id="phase-@phase.Number" class="phase">
+                            <summary id="phase-label-@phase.Number">
+                                <span class="number">@phase.Number</span>
+                                <span><b>@phase.Title</b><small>@phase.Purpose</small></span>
+                                @if (done) { <partial name="_Verified" model="@("Complete")"/> }
+                                else if (!here) { <small class="later">Pending</small> }
+                                else { <span></span> }
+                                <svg class="icon small" aria-hidden="true"><use href="/icons.svg#down"/></svg>
+                            </summary>
+                            <div class="steps">
+                            @foreach (var step in phase.Steps)
+                            {
+                                var now = step == shownStep;
+                                <details class="step @(now ? "focused" : "")" id="step-@step.Number" open="@now">
+                                    <summary id="label-@step.Number" aria-current="@(now ? "step" : null)">
+                                        <span>@step.Number</span><b>@step.Title</b>
+                                        @if (Verified(step.Number)) { <partial name="_Verified" model="@("Verified")"/> }
+                                        else { <span></span> }
+                                        <svg class="icon small" aria-hidden="true"><use href="/icons.svg#down"/></svg>
+                                    </summary>
+                                    <div class="explanation">
+                                        @if (now && view.Files.Activity is not null) { <p>@view.Files.Activity</p> }
+                                        @if (view.Verified(step.Number))
+                                        {
+                                            var decision = view.Files.Shared!.History.Last(h => h.Through == step.Number);
+                                            <p>@decision.Evidence</p>
+                                        }
+                                        else if (now && step.Number == "5.2" && Model.Options.Length > 0)
+                                        {
+                                            <p>@(Model.Options.Any(o => o.Allowed) ? PhaseHelp(step.Number) : Model.Options.Any(o => o.Existing is not null) ? "Open a run to see what’s next." : "Check what each ticket needs below.")</p>
+                                        }
+                                        else if (now)
+                                        {
+                                            <p>@PhaseHelp(step.Number)</p>
+                                            <partial name="_ContinueFeature" model='@(new ProjectDraft(p.Key, "workflow", view.Id), board.Connected)'/>
+                                        }
+                                        else { <p>@PhaseHelp(step.Number)</p> }
+                                        @if (step.Number == "2.2") { <partial name="_Document" model="@((view, "PRD.md"))" /> }
+                                        @if (step.Number == "3.1") { <partial name="_Document" model="@((view, "TDD.md"))" /> }
+                                        @if (step.Number == "4.1") { <partial name="_Document" model="@((view, "story.md"))" /> }
+                                        @if (step.Number == "4.2") { <partial name="_Linked" model="@((Model, false))" /> }
+                                        @if (step.Number == "5.1") { <partial name="_Cases" model="Model" /> }
+                                        @if (step.Number == "5.2") { <partial name="_Delivery" model="Model" /> }
+                                        @if (step.Number == "5.3")
+                                        {
+                                            @if (view.Shared && view.Files.Shared!.Deliveries.Length > 0)
+                                            {
+                                                <partial name="_SharedTests" model="Model"/>
+                                            }
+                                            else
+                                            {
+                                                @foreach (var option in Model.Options.Where(o => o.Existing is not null))
+                                                {
+                                                    <partial name="_Tested" model="option.Existing" />
+                                                }
+                                            }
+                                        }
+                                        @if (step.Number == "5.4") { <partial name="_PullRequests" model="Model" /> }
+                                    </div>
+                                </details>
+                            }
+                            </div>
+                        </details>
+                    }
+                </div>
+                <partial name="_Rail" model="Model" />
+            </div>
+        }
+    </section>
+    <partial name="_Sync" model="Model.Board" />
+</div>
+
+@functions {
+    string PhaseHelp(string number) => number switch {
+        "1.1" => "Tell Codex what you need and what’s already done so you can start in the right place.",
+        "1.2" => "Point out missing decisions so Codex can build on what the team already knows.",
+        "1.3" => "Use one Azure DevOps Feature so the team can find all the work together.",
+        "2.1" => "Decide which outcomes belong in this release before writing requirements.",
+        "2.2" => "Check the expected behavior and edge cases before approving the requirements.",
+        "2.3" => "Attach the agreed requirements to the Feature so the team can review them.",
+        "3.1" => "Compare the design with the requirements to catch gaps before coding.",
+        "3.2" => "Agree on tradeoffs and how to test the design before splitting the work.",
+        "4.1" => "Give each ticket a clear outcome so a reviewer can tell when it’s done.",
+        "4.2" => "Check the repo for each ticket so changes land in the right place.",
+        "5.1" => "Choose which test cases to share with the team.",
+        "5.2" => Model.RunnerEnabled ? "Work on a ticket in Codex, or queue it for the runner."
+            : "Choose an approved User Story or Bug to work on in Codex.",
+        "5.3" => "Check that the latest changes were tested and review feedback was addressed.",
+        _ => "Review the pull requests and list any remaining manual tests for your team."
+    };
+}

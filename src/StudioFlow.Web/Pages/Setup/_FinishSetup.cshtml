@@ -1,0 +1,25 @@
+@using StudioFlow.Infrastructure.Codex
+@model Workspace
+@inject Studio Studio
+@{
+    var prompt = SetupGuide.Prompt(Studio, new ProjectDraft(Model.Key, "finish-setup"), Context.Request.Host.Port);
+    var folder = Studio.ProductFolder is { } root &&
+        System.IO.File.Exists(System.IO.Path.Join(root, ".agents/skills/finish-setup/SKILL.md")) &&
+        System.IO.File.Exists(System.IO.Path.Join(root, "docs/working/setup-actions.md")) ? root : null;
+    var link = NativeCodex.DraftLink(folder, prompt);
+}
+<div class="project-draft row wrap" id="draft-finish-setup">
+    @if (link is not null)
+    {
+        <a class="button primary" id="open-finish-setup" href="@link" rel="noreferrer">
+            Finish setup in Codex <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg>
+        </a>
+    }
+    <details id="finish-setup-help" open="@(link is null)">
+        <summary>@(link is null ? "Open setup manually" : "Not opening?")</summary>
+        <partial name="_CodexFolder" model='@(folder, "finish-setup")' />
+        <p>Paste the prompt into a new Local chat in that folder.</p>
+        <button type="button" id="copy-finish-setup" class="link" data-copy="@prompt" data-copy-fallback="text-finish-setup" data-copied="Copied">Copy prompt</button>
+        <code id="text-finish-setup" hidden>@prompt</code>
+    </details>
+</div>

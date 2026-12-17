@@ -1,0 +1,8 @@
+@using StudioFlow.Application.Delivery.WorkInCodex
+@model (string? Folder, StoryDraft Draft)
+<section id="story-draft" class="panel draft-help" aria-labelledby="draft-title">
+    <h2 id="draft-title">Work on @(Model.Draft.Type == "Bug" ? "bug" : "story") #@Model.Draft.Story in Codex</h2>
+    <partial name="_CodexFolder" model='@(Model.Folder, "draft")' />
+    <partial name="_CodexActions" model='@(Model.Folder, Model.Draft.Prompt, "Copy prompt", "draft-prompt", false)' />
+    <p class="help">Review the draft in Codex. Send it to check the ticket before making changes.</p>
+</section>

@@ -1,0 +1,72 @@
+@model Run
+@if (Model.Tested is { } tested)
+{
+    @if (Model.FastPassed && (Model.Pr is null || Model.Pr.Revision == Model.Head && Model.RemoteHead == Model.Head))
+    {
+        var label = Model.Policy is null ? "Validated" : $"Fast tests · {tested.Tests} passed";
+        <partial name="_Verified" model="@($"{label} · {tested.Revision[..7]}")"/>
+    }
+    else { <small class="warning">@(tested.Passed ? "Earlier revision" : "Validation failed") · @tested.Revision[..7]</small> }
+    <code>@tested.Command</code>
+}
+else { <small>Validation not yet verified</small> }
+@if (Model.Policy is { } policy)
+{
+    var plan = policy.Plan;
+    var current = RunsModel.ChecksFor(Model);
+    @if (plan.Full is string full)
+    {
+        var receipt = full == Model.Validate ? Model.Tested : Model.FullTest;
+        var status = Model.LocalPassed ? "Passed on candidate"
+            : receipt is { Passed: false } && receipt.Revision == Model.Head ? "Failed on candidate" : "Waiting for tests";
+        <small>Full suite · @status</small>
+        @if (full != Model.Validate) { <code>@full</code> }
+    }
+    else
+    {
+        @if (current is null) { <small>Waiting for required PR builds · @plan.Builds</small> }
+        @foreach (var check in current?.Builds ?? [])
+        {
+            var tone = check.State switch
+            {
+                CheckState.Passed => "passed",
+                CheckState.Failed or CheckState.Blocked => "failed",
+                _ => "waiting"
+            };
+            <small data-pr-check>PR build @check.Definition <span class="badge @tone">@check.State</span>
+                @if (check.Build > 0)
+                {
+                    <a href="@(policy.Scope.Url)/_build/results?buildId=@check.Build" target="_blank" rel="noopener noreferrer">#@check.Build</a>
+                }
+            </small>
+        }
+    }
+    @if (current is { } checks)
+    {
+        @if (PrChecks.ValidLink(checks.Demo))
+        {
+            <div class="row wrap">
+                <a href="@checks.Demo" rel="noopener noreferrer" target="_blank" data-demo>View demo for @checks.Revision[..7] <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+                <a href="@policy.Scope.WorkItem(Model.Story)" rel="noopener noreferrer" target="_blank">Compare with story #@Model.Story</a>
+            </div>
+        }
+        else
+        {
+            <details data-missing-demo>
+                <summary class="warning">Link the demo for @checks.Revision[..7] in the PR description</summary>
+                <p>Show what changed and how to check it. Use one link your team can open.</p>
+                <code>Evidence @checks.Revision https://…</code>
+                <p>With approval, share the same link in one story comment. Update it when the demo changes.</p>
+            </details>
+        }
+        <small>Human review <span class="badge @(checks.Reviewed ? "passed" : "waiting")">@(checks.Reviewed ? "Confirmed" : "Waiting")</span></small>
+    }
+    @if (Model.VerifiedHandoff)
+    {
+        <p class="verified" data-handoff>Verified @Model.Handoff!.Column · story revision @Model.Handoff.StoryRev</p>
+    }
+    else if (Model.BoardMessage is string message && (Model.Handoff is null || Model.Stage == Stage.Blocked || Model.Intent is not null))
+    {
+        <small>@message</small>
+    }
+}

@@ -1,0 +1,192 @@
+@page "/projects/{key}/tickets"
+@model TicketsModel
+@{
+    var p = Model.Workspace;
+    var scope = p.Map.Scope;
+    var iteration = Model.Board.Snapshot?.Definition.Iteration ?? Model.ViewScope.Iteration;
+    var items = Model.Items;
+}
+@if (Model.Draft is { } draft)
+{
+    <partial name="_StoryDraft" model="@(Model.DraftFolder, draft)"/>
+}
+<div data-live data-queue-sensitive data-key="@p.Key">
+    <partial name="_Connection" model="Model.Board"/>
+    <div class="spread wrap work-items-heading">
+        <h1>Work items</h1>
+        <div class="row wrap work-items-actions">
+            <a class="path-link" href="@scope.BoardUrl" target="_blank" rel="noopener">Open board <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+            <partial name="_ProjectDraft" model='@(new ProjectDraft(p.Key, "ticket"), "tickets")'/>
+        </div>
+    </div>
+    <div class="spread wrap board-info">
+        <dl class="row wrap board-scope">
+            <div><dt>Team</dt><dd>@scope.Team</dd></div>
+        </dl>
+        <partial name="_Sync" model="Model.Board"/>
+    </div>
+    <div class="panel ticket-filters">
+        <div class="ticket-status-filter">
+            <nav class="row wrap" aria-label="Work item status">
+                <a class="button" aria-current="@(Model.Filter == "open" ? "page" : null)" asp-page="/Work/Tickets" asp-route-key="@p.Key" asp-route-filter="open" asp-route-area="@Model.ViewScope.Area" asp-route-iteration="@Model.ViewScope.Iteration">Open (@Model.OpenCount)</a>
+                <a class="button" aria-current="@(Model.Filter == "closed" ? "page" : null)" asp-page="/Work/Tickets" asp-route-key="@p.Key" asp-route-filter="closed" asp-route-area="@Model.ViewScope.Area" asp-route-iteration="@Model.ViewScope.Iteration">Closed (@Model.ClosedCount)</a>
+                <a class="button" aria-current="@(Model.Filter == "all" ? "page" : null)" asp-page="/Work/Tickets" asp-route-key="@p.Key" asp-route-filter="all" asp-route-area="@Model.ViewScope.Area" asp-route-iteration="@Model.ViewScope.Iteration">All (@(Model.OpenCount + Model.ClosedCount))</a>
+            </nav>
+            <input type="search" placeholder="Find by number or title" aria-label="Find work item" data-filter="items" id="find-ticket" />
+        </div>
+        <form method="get" asp-page="/Work/Tickets" asp-route-key="@p.Key" class="row wrap ticket-scope-filter">
+            <input type="hidden" name="filter" value="@Model.Filter" />
+            <label for="ticket-area">Area
+                <select id="ticket-area" name="area">
+                    @foreach (var area in Model.Areas)
+                    {
+                        <option value="@area" selected="@(area == Model.ViewScope.Area)">@area</option>
+                    }
+                </select>
+            </label>
+            <label for="ticket-iteration">Iteration
+                <select id="ticket-iteration" name="iteration">
+                    @foreach (var sprint in Model.Iterations)
+                    {
+                        <option value="@sprint" selected="@(sprint == iteration)">@SetupGuide.Iteration(sprint)</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="button">Apply filters</button>
+        </form>
+    </div>
+    @if (Model.Menu is not null) { <partial name="_QueueAccess"/> }
+    <div id="items">
+    @foreach (var item in items)
+    {
+        var parent = item.Parent is int id ? Model.Board.Feature(id) : null;
+        var run = item.Deliverable ? Model.Latest.GetValueOrDefault(item.Id) : null;
+        var story = parent is not null && item.Deliverable;
+        var candidate = !Model.Closed(item) && item.Deliverable && (run is null || run.Stage == Stage.Closed);
+        var canQueue = Model.RunnerEnabled && candidate;
+        var queueReason = candidate ? Model.QueueReason(item) : null;
+        var manual = candidate && run is null && queueReason is null;
+        var queueHere = canQueue && item.Parent is null && queueReason is null && Model.RunnerCanQueue && Model.Menu is not null;
+        var setupStep = Model.QueueSetupStep(queueReason);
+        <article class="panel ticket" id="item-@item.Id" aria-labelledby="title-@item.Id">
+            <div>
+                <a class="eyebrow" aria-label="@item.Type #@item.Id in Azure DevOps" href="@scope.WorkItem(item.Id)" target="_blank" rel="noopener">@item.Type #@item.Id <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+                <h2 id="title-@item.Id">@item.Title</h2>
+                @if (parent is not null)
+                {
+                    <a class="parent-feature" href="/projects/@p.Key/features/@parent.Id">Feature · @parent.Title</a>
+                }
+                else { <small>@(item.Parent.HasValue ? "Parent outside this view" : "No linked feature")</small> }
+                @if (item.Area != scope.Area || item.Iteration != iteration) { <small>@item.Area · @item.Iteration</small> }
+            </div>
+            <dl class="item-status">
+                <div><dt>Azure board</dt><dd>@(item.Column ?? "Column unavailable")<small>@item.State</small></dd></div>
+                @if ((Model.RunnerEnabled && item.Deliverable && queueReason is null) || run is not null)
+                {
+                    <div><dt>Studio Flow</dt><dd>@(run?.Status ?? "Not queued")</dd></div>
+                }
+            </dl>
+            <div class="row wrap">
+                @if (manual || queueHere)
+                {
+                    <form class="ticket-start" method="post" asp-page-handler="Work" asp-route-key="@p.Key">
+                        <input type="hidden" name="story" value="@item.Id"/>
+                        <input type="hidden" name="revision" value="@item.Rev"/>
+                        @if (item.Parent is int feature)
+                        {
+                            <input type="hidden" name="feature" value="@feature"/>
+                        }
+                        @if (Model.ApprovedTarget(item) is string approved)
+                        {
+                            <input type="hidden" name="target" value="@approved"/>
+                        }
+                        else if (p.Map.Targets is [var target])
+                        {
+                            <input type="hidden" name="target" value="@target.Name"/>
+                        }
+                        else
+                        {
+                            <label>Code repo
+                                <select name="target" id="target-@item.Id" required>
+                                    <option value="">Choose a repo</option>
+                                    @foreach (var repo in p.Map.Targets)
+                                    {
+                                        var ready = Model.Repos?.Targets[repo.Name].Ready == true;
+                                        <option value="@repo.Name" disabled="@(!ready)">@SetupGuide.RepoName(repo.Remote)@(ready ? "" : " · Finish setup")</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                        @if (queueHere)
+                        {
+                            <partial name="_TicketOptions" model="@(new QueueForm(Model.Menu!, p.Key, item.Id))"/>
+                        }
+                        <div class="row wrap">
+                            @if (manual)
+                            {
+                                <button class="button primary" id="work-@item.Id" type="submit" formnovalidate="@queueHere">Work in Codex</button>
+                            }
+                            @if (queueHere)
+                            {
+                                <button type="submit" class="button" id="queue-@item.Id" disabled="@(!Model.Menu!.CanChoose)" formaction="@($"/projects/{p.Key}/tickets?handler=Queue")">@(item.Column is "Sign-off" or "Sign Off" ? "Queue for rework" : $"Queue {item.Label}")</button>
+                            }
+                        </div>
+                    </form>
+                }
+                @if (run is not null)
+                {
+                    <a class="button primary" href="/projects/@p.Key/runs/@run.Id">View run <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+                }
+                @if (Model.ReviewLink(run) is { } reviewLink)
+                {
+                    <a class="button" href="@reviewLink.Url" target="_blank" rel="noopener">Open PR #@reviewLink.Number <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+                }
+                @if (story)
+                {
+                    var options = canQueue && Model.RunnerCanQueue && queueReason is null;
+                    <a class="ticket-title @(run is null ? "button" : "")" href="/projects/@p.Key/features/@(parent!.Id)#story-@item.Id">
+                        @(options ? "Queue options" : $"View {item.Label}") <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg>
+                    </a>
+                }
+                else if (!canQueue || queueReason is not null)
+                {
+                    <a class="button" href="@scope.WorkItem(item.Id)" target="_blank" rel="noopener">Open in Azure DevOps <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+                }
+            </div>
+            @if (candidate && !queueHere && (canQueue && item.Parent is null || queueReason is not null))
+            {
+                @if (queueReason is null && !Model.RunnerCanQueue)
+                {
+                    <div class="row wrap">
+                        @if (Model.RunnerOffline)
+                        {
+                            <button type="submit" form="runner-controls" name="command" value="start" class="button">Start runner</button>
+                        }
+                        else { <a href="#runner-controls">Check runner controls</a> }
+                        <p class="help">Start the runner to queue this @item.Label.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="row wrap">
+                        @if (setupStep is not null)
+                        {
+                            var destination = setupStep == "status" || setupStep == "done" ? "setup-status" : "setup-step-" + setupStep.Replace('.', '-');
+                            <p class="help" id="reason-@item.Id">@queueReason</p>
+                            <a class="button primary" id="review-setup-@item.Id" href="/projects/@p.Key/setup#@destination" aria-describedby="reason-@item.Id">Review project setup</a>
+                        }
+                        else
+                        {
+                            <p class="help" id="reason-@item.Id">@(queueReason ?? "Reload to check run settings.")</p>
+                        }
+                    </div>
+                }
+            }
+        </article>
+    }
+    </div>
+    @if (Model.Board.Connected && items.Length == 0)
+    {
+        <p class="panel empty">No @(Model.Filter == "all" ? "" : Model.Filter + " ")work items in this area and iteration.</p>
+    }
+</div>

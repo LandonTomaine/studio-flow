@@ -1,0 +1,105 @@
+@page "/projects/{key}/settings"
+@model SettingsModel
+@{ var map = Model.Workspace.Map; var scope = map.Scope; var definition = Model.Board.Snapshot?.Definition; }
+<div class="narrow">
+    <h1>Project settings</h1>
+    <partial name="/Pages/Setup/_SetupGuide.cshtml" model="Model.Guide"/>
+    <partial name="_Connection" model="Model.Board"/>
+    <div class="panel setup">
+        <section>
+            <h2>On this computer</h2>
+            <p class="help">Your folders, run history and preferences stay out of Git.</p>
+            <details class="code-repo">
+                <summary>Local folders</summary>
+                <dl class="review">
+                    <dt>Home Repo</dt><dd><code>@Model.Workspace.Home</code></dd>
+                    @foreach (var t in map.Targets)
+                    {
+                        <dt>@SetupGuide.RepoName(t.Remote)</dt><dd><code>@Model.Workspace.TargetPath(t.Name)</code></dd>
+                    }
+                </dl>
+            </details>
+        </section>
+        <section id="queue-defaults">
+            <h3>User defaults</h3>
+            <p class="help">Save your model, reasoning level and reviewer for future queued tickets across all projects on this computer. You can override them for one ticket.</p>
+            @if (Model.RunnerEnabled)
+            {
+                <form method="post" asp-page-handler="Defaults" asp-route-key="@map.Key">
+                    <partial name="_QueueSettings" model="@(new QueueForm(Model.Menu, map.Key))"/>
+                    <partial name="_QueueAccess"/>
+                    @if (Model.Menu.Catalog.Review is { } review && Model.Menu.Models.Any(m => review.Manual(m.Id)))
+                    {
+                        <p class="help">Manual command approvals need a runner terminal.</p>
+                    }
+                    <div class="row wrap defaults-actions">
+                        <button type="submit" class="button primary" id="save-defaults" disabled="@(!Model.Menu.CanChoose)">Save user defaults</button>
+                        @if (TempData["QueueSaved"] is string saved) { <span class="verified" role="status">@saved</span> }
+                        @if (TempData["QueueProblem"] is string issue) { <span class="warning" role="alert">@issue</span> }
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p>Enable runner and queueing below to choose your defaults. This won’t start the runner.</p>
+            }
+        </section>
+        <section id="runner-option">
+            <h3>Runner and queueing</h3>
+            <p class="help">Optional for all your projects. You can always use Work in Codex without the runner.</p>
+            <form method="post" asp-page-handler="RunnerOption" asp-route-key="@map.Key">
+                <button type="submit" class="button" id="toggle-runner-option" name="enabled" value="@(!Model.RunnerEnabled ? "true" : "false")">@(Model.RunnerEnabled ? "Disable runner and queueing" : "Enable runner and queueing")</button>
+            </form>
+        </section>
+    </div>
+    <div class="panel setup">
+        <section>
+            <h2>Shared with the team</h2>
+            <p class="help">Teammates get these settings when you publish them in the Home Repo.</p>
+            <p>@SetupGuide.RepoName(map.HomeRemote) · @scope.Team · @scope.Board</p>
+            <a class="path-link" href="/projects/@map.Key/setup">Review in Project Setup</a>
+            <details class="code-repo">
+                <summary>Repos and checks</summary>
+                <dl class="review">
+                    <dt>Home Repo</dt><dd>@SetupGuide.RepoName(map.HomeRemote) · @map.Trunk</dd>
+                    @foreach (var t in map.Targets)
+                    {
+                        <dt>Code repo</dt><dd>@SetupGuide.RepoName(t.Remote) · @t.Branch</dd>
+                        <dt>Instructions</dt><dd>@t.Workflow</dd>
+                        <dt>Fast checks</dt><dd>@(string.IsNullOrWhiteSpace(t.Validate) ? "Not set" : t.Validate)</dd>
+                        <dt>Full checks</dt><dd>@(t.Delivery?.Summary ?? "Not set")</dd>
+                    }
+                </dl>
+            </details>
+            <details class="code-repo">
+                <summary>Azure DevOps · @Model.Board.Status</summary>
+            <dl class="review">
+                <dt>Team board</dt><dd><a href="@scope.BoardUrl">@scope.Organization / @scope.Project / @scope.Team</a></dd>
+                <dt>Team area</dt><dd>@scope.Area</dd>
+                <dt>Standalone tickets</dt><dd>Use <code>studio:@map.Key</code> @(scope.RequireProjectTag ? "on every ticket" : "if projects overlap")</dd>
+                <dt>Iteration</dt><dd>@SetupGuide.Iteration(definition?.Iteration ?? scope.Iteration)</dd>
+                <dt>Current sprint</dt><dd>@(definition?.CurrentIteration ?? "Not confirmed")</dd>
+                <dt>Last sync</dt><dd>@(Model.Board.Snapshot?.At.ToString("u") ?? "No successful read")</dd>
+            </dl>
+            @if (definition is not null)
+            {
+                <details>
+                    <summary>How tickets qualify</summary>
+                    <p>Start in Build or Validate. Use Sign-off only for rework.</p>
+                    @foreach (var c in definition.Columns.Where(c => c.Name is "Build" or "Validate" or "Sign Off" or "Sign-off"))
+                    {
+                        <p>@c.Name · User Story: @(c.UserStoryState ?? "Not mapped") · Bug: @(c.BugState ?? "Not mapped")</p>
+                    }
+                </details>
+            }
+            </details>
+        </section>
+        <section>
+            <details id="advanced-settings">
+                <summary>Advanced · Share project settings</summary>
+                <p>Download a copy of the repo, board and check settings without your folder paths. Share it through the Home Repo when you’re ready.</p>
+                <a class="button" asp-page-handler="Config">Download project settings</a>
+            </details>
+        </section>
+    </div>
+</div>

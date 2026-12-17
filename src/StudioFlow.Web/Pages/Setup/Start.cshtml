@@ -1,0 +1,168 @@
+@page "/setup"
+@using StudioFlow.Application.Projects.BootstrapProject
+@using StudioFlow.Application.Projects.FinishSetup
+@model SetupModel
+@{
+    ViewData["Title"] = "Set up a project";
+    var state = Model.Setup.State;
+}
+<section class="panel welcome">
+    <h1>Set up a project</h1>
+    <details class="setup-preview">
+        <summary>View full checklist</summary>
+        <p>Connect your team’s repos and board first. After registration, Project Setup shows your saved choices.</p>
+        @foreach (var group in SetupStatus.Groups)
+        {
+            <h2>@group.Steps[0].Number[0] · @group.Title</h2>
+            @foreach (var step in group.Steps)
+            {
+                <div>
+                    <b>@step.Number · @step.Title</b>
+                    <span>@(step.Optional ? "Optional" : step.Number == "1" ? "Start here" : "Not done")</span>
+                    <small>@step.Why</small>
+                </div>
+            }
+        }
+    </details>
+    @switch (state)
+    {
+        case SetupState.SiteUnavailable:
+            <p>Studio Flow couldn’t reach this site. Check that the local website is still running.</p>
+            break;
+        case SetupState.CheckFolder:
+            <p>Open Studio Flow from the downloaded folder. Check that it includes the .agents and plugins folders.</p>
+            break;
+        case SetupState.InstallCli:
+            <p>Studio Flow couldn’t find the local Codex command line tools. Install Codex CLI, then reopen the website.</p>
+            <a class="button primary" href="https://developers.openai.com/codex/cli/" target="_blank" rel="noreferrer">Get Codex CLI</a>
+            break;
+        case SetupState.InstallCodex:
+            <p>Install the Codex desktop app on this computer, then come back here.</p>
+            <a class="button primary" href="https://developers.openai.com/codex/app/" target="_blank" rel="noreferrer">Get Codex</a>
+            break;
+        case SetupState.SignIn:
+        case SetupState.Unavailable:
+            <p>@(state == SetupState.SignIn ? "Sign in to Codex on this computer. Then come back here." : "Studio Flow couldn’t reach Codex. Open the desktop app on this computer and check again.")</p>
+            <form method="post" asp-page-handler="OpenCodex">
+                <button class="button primary" type="submit">Open Codex</button>
+            </form>
+            break;
+        case SetupState.Install:
+            <p>Install Studio Flow in Codex to get guided setup. Come back here when you’re done.</p>
+            <form method="post" asp-page-handler="Install">
+                <button class="button primary" type="submit">Install Studio Flow in Codex</button>
+            </form>
+            <p class="help">You confirm the installation in Codex. Setup starts separately.</p>
+            break;
+        case SetupState.Enable:
+        case SetupState.Update:
+            <p>@(state == SetupState.Enable ? "Turn on Studio Flow in Codex, then check again." : "Your installed copy differs from this version. Update Studio Flow in Codex, then check again.")</p>
+            <form method="post" asp-page-handler="Install">
+                <button class="button primary" type="submit">Open Studio Flow in Codex</button>
+            </form>
+            break;
+        case SetupState.Ready:
+            <p>Start a project or join your team’s. Codex will check the repos and board, then recommend what to use.</p>
+            <form method="post" asp-page-handler="Start">
+                <button class="button primary" data-wait="Preparing…" type="submit">Prepare setup for Codex</button>
+            </form>
+            <p class="help">You decide what to use in Codex → Local. Review your choices here before registering.</p>
+            break;
+        case SetupState.Draft when Model.Setup.Draft is { } draft:
+            @if (Model.Setup.Original)
+            {
+                <form method="post" asp-page-handler="Resume">
+                    <button class="button primary" type="submit">Open original conversation</button>
+                </form>
+                <p>Paste the prompt into that conversation only.</p>
+                <button type="button" id="copy-setup" class="button" data-copy="@draft.Invocation" data-copy-fallback="setup-text" data-copied="Copied">Copy setup text</button>
+                <code id="setup-text" hidden>@draft.Invocation</code>
+            }
+            else
+            {
+                <partial name="_CodexFolder" model='@(draft.Folder, "setup")' />
+                <partial name="_CodexActions" model='@(draft.Folder, draft.Invocation, "Copy setup text", "setup-text", false)' />
+            }
+            <p>Answer the questions in Codex. Return here to review your project before registering.</p>
+            break;
+        case SetupState.Pending:
+            <p>Keep the original Codex conversation open. When its reply appears, choose <strong>Check again</strong>.</p>
+            break;
+        case SetupState.Unsent:
+            <p>Codex didn’t accept the old message. Prepare a draft for that same conversation.</p>
+            <form method="post" asp-page-handler="Retry">
+                <input type="hidden" name="retryId" value="@Model.Setup.RetryId" />
+                <button class="button primary" data-wait="Preparing…" type="submit">Prepare setup text</button>
+            </form>
+            break;
+        case SetupState.Waiting:
+            <p>Check the original conversation for a reply. Studio Flow won’t send the message again.</p>
+            <form method="post" asp-page-handler="Resume">
+                <button class="button primary" type="submit">Open setup in Codex</button>
+            </form>
+            break;
+        case SetupState.WrongSession:
+            <p>We couldn’t verify this setup. Return to the original Codex account and Studio Flow folder, then check again.</p>
+            break;
+        case SetupState.Continue:
+            @if (Model.Setup.Review is { Selection: { } project } review)
+            {
+                var map = project.Map;
+                var scope = map.Scope;
+                var same = map.Targets is [var only] && only.Remote == map.HomeRemote &&
+                    only.Branch == map.Trunk && project.TargetPath(only.Name) == project.Home;
+                <h2>1 · Review @map.Name</h2>
+                <p>@(review.Choice.Join ? "Join your team’s project. The shared setup stays unchanged." : "New project. Your team keeps shared settings, guidance and Feature checkpoints in the Home Repo.")</p>
+                <dl class="review">
+                    <dt>@(same ? "Home and code" : "Home Repo")</dt>
+                    <dd><code>@project.Home</code><br />@map.HomeRemote (@map.Trunk)</dd>
+                    @if (!same)
+                    {
+                        @foreach (var target in map.Targets)
+                        {
+                            var folder = project.TargetPath(target.Name);
+                            <dt>Code repo</dt>
+                            <dd>
+                                @if (string.IsNullOrEmpty(folder))
+                                {
+                                    <span>Add a local folder before queueing work.</span>
+                                }
+                                else
+                                {
+                                    <code>@folder</code>
+                                }
+                                <br />@target.Remote (@target.Branch)
+                            </dd>
+                        }
+                    }
+                    <dt>Azure DevOps account</dt><dd>@review.Account</dd>
+                    <dt>Board</dt><dd>@scope.Organization / @scope.Project / @scope.Team / @scope.Board</dd>
+                    <dt>Area</dt><dd>@scope.Area</dd>
+                    @if (scope.RequireProjectTag)
+                    {
+                        <dt>Standalone tickets</dt><dd>Require the Azure DevOps tag <code>studio:@map.Key</code></dd>
+                    }
+                    <dt>Sprint filter</dt><dd>@SetupGuide.Iteration(scope.Iteration) · Assign sprints in Azure DevOps.</dd>
+                </dl>
+                <p>Registering links these folders to the board on this computer. Your folder paths stay out of Git. Nothing changes in your repos or Azure DevOps.</p>
+                <form method="post" asp-page-handler="Register">
+                    <input type="hidden" name="reviewId" value="@review.Id" />
+                    <button type="submit" class="button primary">Register on this computer</button>
+                </form>
+            }
+            else
+            {
+                <p>Finish choosing your repos and board in Codex, then review them here.</p>
+            }
+            <form method="post" asp-page-handler="Resume">
+                <button class="button @(Model.Setup.Review?.Selection is null ? "primary" : "")" type="submit">Continue setup in Codex</button>
+            </form>
+            break;
+    }
+    <div class="row wrap footnote">
+        <a asp-page="/Setup/Start">Check again</a>
+        <span class="grow"></span>
+        <a href="/#advanced-options">Advanced setup</a>
+    </div>
+</section>
+<script type="module" src="/onboarding/setup.js" asp-append-version="true"></script>
