@@ -8,6 +8,15 @@ Studio Flow guides a team from project setup to a reviewed change. Work in Codex
 
 Fictional project: [Setup checklist](docs/screenshots/project-setup.png) · [Pull request and demo review](docs/screenshots/pull-request-review.png).
 
+<details>
+<summary>Running ticket with a reasoning summary</summary>
+
+![An active sample ticket in Studio Flow with Codex progress and a reasoning summary in Updates](docs/screenshots/ticket-running.png)
+
+Simulated run with fictional data. The Updates tab shows Codex progress and reasoning summaries separately from Commands.
+
+</details>
+
 ## Open on Windows
 
 1. Extract the source ZIP into a writable folder, or use a clean checkout. Keep `.agents` and `plugins`. Check your team's software policy and stop if Windows blocks the launcher.
