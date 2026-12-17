@@ -2,6 +2,12 @@
 
 Studio Flow guides a team from project setup to a reviewed change. Work in Codex, track stories and bugs in Azure DevOps, and share decisions through Git. The optional runner handles one queued ticket at a time. People choose the scope, move work to Validate and decide whether to merge.
 
+## Screenshots
+
+[![Feature workflow showing linked tickets, saved defaults, and Work in Codex](docs/screenshots/feature-delivery.png)](docs/screenshots/feature-delivery.png)
+
+Fictional project: [Setup checklist](docs/screenshots/project-setup.png) · [Pull request and demo review](docs/screenshots/pull-request-review.png).
+
 ## Open on Windows
 
 1. Extract the source ZIP into a writable folder, or use a clean checkout. Keep `.agents` and `plugins`. Check your team's software policy and stop if Windows blocks the launcher.

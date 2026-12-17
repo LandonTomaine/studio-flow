@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { sourceFiles } from './source-files.mjs';
 import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmdirSync } from 'node:fs';
@@ -224,10 +225,22 @@ test('SFSEC002 detects machine paths, private directories and non-example IDs wi
   }
 });
 
-test('SFSEC002 source is text and contains no private profile, address or project references', () => {
+test('SFSEC002 source is reviewed and contains no private profile, address or project references', () => {
+  const screenshots = new Map(Object.entries(JSON.parse(read('tools/reviewed-screenshots.json'))));
+  for (const [path, hash] of screenshots) {
+    assert.match(path, /^docs\/screenshots\/[a-z0-9-]+\.png$/);
+    assert.match(hash, /^[a-f0-9]{64}$/);
+    assert.ok(files.has(path), '[SFSEC002] Missing reviewed screenshot: ' + path);
+  }
   const issues = [];
   for (const file of files) {
     const data = readFileSync(file);
+    if (screenshots.has(file)) {
+      const hash = createHash('sha256').update(data).digest('hex');
+      if (hash !== screenshots.get(file))
+        issues.push('[SFSEC002] Review the screenshot contents and update its checked hash: ' + file);
+      continue;
+    }
     if (data.includes(0) || !Buffer.from(data.toString('utf8')).equals(data)) {
       issues.push('[SFSEC002] ' + file + ' must be UTF-8 text. Review any binary asset separately.');
       continue;

@@ -8,6 +8,9 @@ $scratch = New-TemporaryFile
 $scanner = "$($scratch.FullName).exe"
 $extracted = $false
 
+# Only visually reviewed fictional screenshots are excluded from UTF-8 decoding.
+$reviewedScreenshots = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'reviewed-screenshots.json') -Raw | ConvertFrom-Json -AsHashtable
+
 # Directory scanners can omit lockfiles by name. Supply the same source as
 # strict UTF-8 text too, before dependencies or build output are present.
 function Get-SourceText([string]$Folder) {
@@ -23,6 +26,13 @@ function Get-SourceText([string]$Folder) {
             Get-SourceText $item.FullName
         }
         else {
+            $relative = [IO.Path]::GetRelativePath($source, $item.FullName).Replace('\', '/')
+            if ($reviewedScreenshots.ContainsKey($relative)) {
+                if ((Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash -ne $reviewedScreenshots[$relative]) {
+                    throw "Review the screenshot contents and update its checked hash: $relative"
+                }
+                continue
+            }
             [IO.File]::ReadAllText($item.FullName, [Text.UTF8Encoding]::new($false, $true))
         }
     }
