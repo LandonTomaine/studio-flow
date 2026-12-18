@@ -3,7 +3,7 @@
     var workspace = ViewData["Workspace"] as Workspace;
     var tab = ViewData["Tab"] as string;
     var key = workspace?.Key;
-    var runner = workspace is not null && RunnerOption.Enabled(Studio);
+    var runner = workspace is not null && Studio.Runner.Enabled;
 }
 <!doctype html>
 <html lang="en">

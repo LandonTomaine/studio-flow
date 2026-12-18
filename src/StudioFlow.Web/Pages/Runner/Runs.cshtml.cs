@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudioFlow.Application.Delivery;
+using StudioFlow.Application.Delivery.ControlRunner;
 using StudioFlow.Application.Projects;
 using StudioFlow.Infrastructure;
 using StudioFlow.Infrastructure.Storage;
@@ -9,8 +10,8 @@ namespace StudioFlow.Web.Pages;
 
 public sealed class RunsModel(Studio studio) : PageModel
 {
-    public bool RunnerEnabled => RunnerOption.Enabled(studio);
-    public bool RunnerCanQueue => RunnerOption.CanQueue(studio);
+    public bool RunnerEnabled => studio.Runner.Enabled;
+    public bool RunnerCanQueue => studio.Runner.CanQueue;
     public Workspace Workspace { get; private set; } = null!;
     public Run[] Runs { get; private set; } = [];
     public Run? Current { get; private set; }
@@ -49,7 +50,7 @@ public sealed class RunsModel(Studio studio) : PageModel
         if (!ModelState.IsValid || !version.HasValue || Request.Form["command"].Count != 1 ||
             Request.Form["version"].Count != 1 || command is not ("start" or "pause" or "resume" or "drain" or "stop"))
             return BadRequest("Choose a current runner action.");
-        if (!RunnerEnabled && command is "start" or "resume") return BadRequest(RunnerOption.Disabled);
+        if (!RunnerEnabled && command is "start" or "resume") return BadRequest(ControlRunner.Disabled);
         var inline = Request.Headers.ContainsKey("X-StudioFlow-Live");
         try { studio.Runner.Request(command, version.Value); }
         catch (FlowException e)
@@ -78,13 +79,13 @@ public sealed class RunsModel(Studio studio) : PageModel
             switch (command)
             {
                 case "continue-in-new-chat":
-                    if (!RunnerEnabled || !RunnerOption.CanQueue(studio)) throw new FlowException(RunnerOption.StartFirst);
+                    if (!RunnerEnabled || !studio.Runner.CanQueue) throw new FlowException(ControlRunner.StartFirst);
                     if (Request.Form["finished"].Count != 1 || Request.Form["finished"] != "yes")
                         throw new FlowException("Confirm that you’ve finished working in Codex.");
                     var next = await studio.Control.ContinueInNewChat(studio.Projects.Get(key), runId, ct);
                     return LocalRedirect($"/projects/{key}/runs/{next.Id:D}");
                 case "retry-model":
-                    if (!RunnerEnabled) throw new FlowException(RunnerOption.Disabled);
+                    if (!RunnerEnabled) throw new FlowException(ControlRunner.Disabled);
                     studio.Control.ReturnRejectedModelToQueueOptions(runId);
                     return LocalRedirect(run.Feature is int feature
                         ? $"/projects/{key}/features/{feature}#story-{run.Story}"
@@ -97,7 +98,7 @@ public sealed class RunsModel(Studio studio) : PageModel
                 case "check-update": await studio.Reviews.CheckUpdate(runId, ct); break;
                 case "confirm-stop": studio.Control.ConfirmStopped(runId); break;
                 case "resume":
-                    if (!RunnerEnabled) throw new FlowException(RunnerOption.Disabled);
+                    if (!RunnerEnabled) throw new FlowException(ControlRunner.Disabled);
                     await studio.Control.Resume(studio.Projects.Get(key), runId, ct);
                     break;
                 default: throw new FlowException("Unknown run action.");

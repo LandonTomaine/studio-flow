@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudioFlow.Application.Boards;
 using StudioFlow.Application.Delivery;
 using StudioFlow.Application.Delivery.ConfigureQueue;
+using StudioFlow.Application.Delivery.ControlRunner;
 using StudioFlow.Application.Delivery.QueueStory;
 using StudioFlow.Application.Delivery.WorkInCodex;
 using StudioFlow.Application.Projects;
@@ -31,8 +32,8 @@ public sealed class TicketsModel(Studio studio) : PageModel
     public StoryDraft? Draft { get; private set; }
     public string? DraftFolder => studio.ProductFolder;
 
-    public bool RunnerEnabled => RunnerOption.Enabled(studio);
-    public bool RunnerCanQueue => RunnerOption.CanQueue(studio);
+    public bool RunnerEnabled => studio.Runner.Enabled;
+    public bool RunnerCanQueue => studio.Runner.CanQueue;
     public bool RunnerOffline => studio.Runner.Status().Mode == RunnerMode.Offline;
     public QueueMenu? Menu { get; private set; }
     public SetupGuide? Repos { get; private set; }
@@ -90,8 +91,8 @@ public sealed class TicketsModel(Studio studio) : PageModel
     }
     public async Task<IActionResult> OnPostQueueAsync(string key, int story, int revision, string target, CancellationToken ct)
     {
-        if (!RunnerEnabled) return BadRequest(RunnerOption.Disabled);
-        if (!RunnerCanQueue) return BadRequest(RunnerOption.StartFirst);
+        if (!RunnerEnabled) return BadRequest(ControlRunner.Disabled);
+        if (!RunnerCanQueue) return BadRequest(ControlRunner.StartFirst);
         if (!ModelState.IsValid || story <= 0 || revision <= 0 || string.IsNullOrWhiteSpace(target)) return BadRequest();
         try
         {

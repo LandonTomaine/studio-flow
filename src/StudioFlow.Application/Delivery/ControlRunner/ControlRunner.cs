@@ -8,6 +8,8 @@ public interface IRunnerFiles : IRuns
     IDisposable RunnerLease();
     IDisposable ControlLock();
     void Beat(Heartbeat value);
+    bool RunnerEnabled();
+    void SaveRunnerEnabled(bool enabled);
 }
 
 public interface IRunnerStart
@@ -23,6 +25,18 @@ public sealed record RunnerStep(Guid? Start, bool Poll, bool Exit);
 public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, TimeProvider clock)
 {
     private DateTimeOffset Now => clock.GetUtcNow();
+    public const string Disabled = "Enable runner and queueing in Project settings.";
+    public const string StartFirst = "Start the runner before queueing a story.";
+    public bool Enabled => files.RunnerEnabled();
+    public bool CanQueue => Enabled && Status().Mode is RunnerMode.Running or RunnerMode.Paused;
+
+    public void SetEnabled(bool enabled)
+    {
+        using var gate = files.ControlLock();
+        if (!enabled && Status().Mode != RunnerMode.Offline)
+            throw new FlowException("Stop the runner before turning queueing off.");
+        files.SaveRunnerEnabled(enabled);
+    }
 
     public RunnerStatus Status()
     {
@@ -50,6 +64,7 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
         using var gate = files.ControlLock();
         var status = Status();
         if (version != status.Version) throw Changed();
+        if (command is "start" or "resume" && !Enabled) throw new FlowException(Disabled);
         if (command == "start" && status.Mode == RunnerMode.Offline)
         {
             if (launcher is null) throw new FlowException("This site cannot start the runner. Open the local build.");

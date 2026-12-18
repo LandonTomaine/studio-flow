@@ -132,6 +132,11 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
         scope.Prior == prior.OriginalReviewer && scope.Thread == prior.Thread && scope.Dispatch != last.Dispatch;
 
     public IDisposable ControlLock() => Acquire("runner/control.lock", true);
+
+    private sealed record RunnerVisibility(bool Enabled);
+    private string VisibilityFile => files.PathFor("runner-visibility.json");
+    public bool RunnerEnabled() => LocalFiles.Optional<RunnerVisibility>(VisibilityFile)?.Enabled == true;
+    public void SaveRunnerEnabled(bool enabled) => LocalFiles.Write(VisibilityFile, new RunnerVisibility(enabled));
     public IDisposable RunnerLease() => Acquire("runner/active.lock", false);
     public bool RunnerOwnsSlot()
     {

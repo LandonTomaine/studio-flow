@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudioFlow.Application.Boards;
+using StudioFlow.Application.Delivery.ControlRunner;
 using StudioFlow.Application.Delivery.WorkInCodex;
 using StudioFlow.Application.Features;
 using StudioFlow.Application.Features.ReadFeature;
@@ -15,8 +16,8 @@ namespace StudioFlow.Web.Pages;
 public sealed class FeatureModel(Studio studio, IDataProtectionProvider keys) : PageModel
 {
     private readonly IDataProtector selection = keys.CreateProtector("StudioFlow.WorkInCodex.v1");
-    public bool RunnerEnabled => RunnerOption.Enabled(studio);
-    public bool RunnerCanQueue => RunnerOption.CanQueue(studio);
+    public bool RunnerEnabled => studio.Runner.Enabled;
+    public bool RunnerCanQueue => studio.Runner.CanQueue;
     public bool RunnerOffline => studio.Runner.Status().Mode == Application.Delivery.RunnerMode.Offline;
     public DraftResult? Handoff { get; private set; }
     public string? DraftFolder => studio.ProductFolder;
@@ -133,8 +134,8 @@ public sealed class FeatureModel(Studio studio, IDataProtectionProvider keys) : 
 
     public async Task<IActionResult> OnPostQueueAsync(string key, int id, int story, int revision, string target, CancellationToken ct)
     {
-        if (!RunnerEnabled) return BadRequest(RunnerOption.Disabled);
-        if (!RunnerCanQueue) return BadRequest(RunnerOption.StartFirst);
+        if (!RunnerEnabled) return BadRequest(ControlRunner.Disabled);
+        if (!RunnerCanQueue) return BadRequest(ControlRunner.StartFirst);
         if (!ModelState.IsValid || id <= 0 || story <= 0 || revision <= 0 || string.IsNullOrWhiteSpace(target)) return BadRequest();
         try
         {
