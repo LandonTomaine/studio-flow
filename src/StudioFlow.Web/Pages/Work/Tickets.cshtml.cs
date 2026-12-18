@@ -96,7 +96,7 @@ public sealed class TicketsModel(Studio studio) : PageModel
         try
         {
             var (ticket, defaults) = QueueForm.ReadTicket(await Request.ReadFormAsync(ct));
-            var run = await studio.Queue.Handle(studio.Projects.Get(key), null, story, target, ct, ticket, revision, expectedDefaults: defaults);
+            var run = await studio.Queue.Handle(studio.Projects.Get(key), null, story, target, ct, revision, ticket, defaults);
             return LocalRedirect($"/projects/{key}/runs/{run.Id:D}");
         }
         catch (FlowException e)

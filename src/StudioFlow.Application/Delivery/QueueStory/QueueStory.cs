@@ -44,14 +44,14 @@ public sealed class QueueStory(AuthorizeStory authority, IRuns runs, TimeProvide
     ConfigureQueue.ConfigureQueue settings, bool codexDelivery = true)
 {
     public async Task<Run> Handle(Workspace workspace, int? feature, int story, string targetName, CancellationToken ct,
-        QueueSettings? ticketSettings = null, int? expectedRevision = null, QueueSettings? expectedDefaults = null)
+        int expectedRevision, QueueSettings? ticketSettings = null, QueueSettings? expectedDefaults = null)
     {
         if (feature is null && !codexDelivery) throw new FlowException("Standalone stories require Codex delivery.");
+        var choice = await settings.Resolve(ticketSettings, ct, expectedDefaults);
         var (ticket, target, board) = await authority.Verify(workspace, feature, story, targetName, ct);
         if (!codexDelivery && ticket.Type == "Bug") throw new FlowException("Bugs require Codex delivery.");
-        if (feature is null && expectedRevision != ticket.Rev)
-            throw new FlowException($"The {ticket.Label} changed. Refresh Work items and review it before queueing.");
-        var choice = await settings.Resolve(ticketSettings, ct, expectedDefaults);
+        if (expectedRevision <= 0 || expectedRevision != ticket.Rev)
+            throw new FlowException($"The {ticket.Label} changed. Refresh and review it before queueing.");
         var id = Guid.NewGuid();
         var now = clock.GetUtcNow();
         var branch = codexDelivery ? "" : $"studio-flow/{story}-{id.ToString("N")[..10]}";

@@ -130,14 +130,15 @@ public sealed class FeatureModel(Studio studio, IDataProtectionProvider keys) : 
         }
     }
 
-    public async Task<IActionResult> OnPostQueueAsync(string key, int id, int story, string target, CancellationToken ct)
+    public async Task<IActionResult> OnPostQueueAsync(string key, int id, int story, int revision, string target, CancellationToken ct)
     {
         if (!RunnerEnabled) return BadRequest(RunnerOption.Disabled);
         if (!RunnerCanQueue) return BadRequest(RunnerOption.StartFirst);
+        if (!ModelState.IsValid || id <= 0 || story <= 0 || revision <= 0 || string.IsNullOrWhiteSpace(target)) return BadRequest();
         try
         {
             var (ticket, defaults) = QueueForm.ReadTicket(await Request.ReadFormAsync(ct));
-            var run = await studio.Queue.Handle(studio.Projects.Get(key), id, story, target, ct, ticket, expectedDefaults: defaults);
+            var run = await studio.Queue.Handle(studio.Projects.Get(key), id, story, target, ct, revision, ticket, defaults);
             return LocalRedirect($"/projects/{key}/runs/{run.Id:D}");
         }
         catch (FlowException ex)

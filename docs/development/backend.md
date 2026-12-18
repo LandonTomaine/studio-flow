@@ -5,8 +5,8 @@ Start with the [dependency map](../architecture/README.md). Put an action and th
 ## Trace a queue request
 
 1. [WorkItemQueuePreview](../../src/StudioFlow.Application/Delivery/QueueStory/WorkItemQueuePreview.cs) offers a display hint. The board can change before the click.
-2. [QueueStory.Handle](../../src/StudioFlow.Application/Delivery/QueueStory/QueueStory.cs) calls `AuthorizeStory.Verify`. It checks target readiness, current board position and approved Feature scope or standalone criteria. A stale standalone revision stops here.
-3. The handler resolves settings, captures ticket and policy identity and calls `IRuns.Add`. [RunFiles](../../src/StudioFlow.Infrastructure/Storage/RunFiles.cs) owns persistence. [Studio](../../src/StudioFlow.Infrastructure/Studio.cs) wires the adapters.
+2. [QueueStory.Handle](../../src/StudioFlow.Application/Delivery/QueueStory/QueueStory.cs) resolves settings and calls `AuthorizeStory.Verify` for target readiness, live position and approved Feature scope or standalone criteria. A stale selection stops here, even between eligible columns.
+3. The handler captures ticket and policy identity and calls `IRuns.Add`. [RunFiles](../../src/StudioFlow.Infrastructure/Storage/RunFiles.cs) owns persistence. [Studio](../../src/StudioFlow.Infrastructure/Studio.cs) wires the adapters.
 4. [DriveRun](../../src/StudioFlow.Application/Delivery/DriveRun/DriveRun.cs) rechecks authority before dispatch. Current and [legacy](../../src/StudioFlow.Application/Delivery/DriveRun/LegacyDelivery.cs) delivery share the permissions gate. Keep legacy publication and board changes in their owning handlers.
 
 ## Extend a slice

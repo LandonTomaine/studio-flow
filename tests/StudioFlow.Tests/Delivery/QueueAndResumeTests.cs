@@ -74,6 +74,24 @@ public sealed class QueueAndResumeTests
     }
 
     [Theory]
+    [InlineData("Validate")]
+    [InlineData("Sign-off")]
+    [InlineData("Sign Off")]
+    public async Task QueueStory_ShouldRequireFreshSelection_WhenAFeatureTicketChangesEligibleColumn(string column)
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        var displayed = f.Pilot.Story;
+        f.Pilot.Story = displayed with { Rev = displayed.Rev + 1, Column = column };
+
+        var error = await Assert.ThrowsAsync<FlowException>(() =>
+            f.Queue.Handle(f.Project, 10, displayed.Id, "app", default, expectedRevision: displayed.Rev));
+        Assert.Contains("changed", error.Message);
+        Assert.Empty(f.Runs.List());
+        var fresh = await f.Queue.Handle(f.Project, 10, displayed.Id, "app", default, expectedRevision: f.Pilot.Story.Rev);
+        Assert.Equal(column, fresh.Policy!.InitialColumn);
+    }
+
+    [Theory]
     [InlineData("Team Backlog")]
     [InlineData("Refinement")]
     [InlineData("Done")]
@@ -86,6 +104,18 @@ public sealed class QueueAndResumeTests
         Assert.Empty(f.Runs.List());
         Assert.Equal(0, f.ModelReads);
         Assert.Equal(0, f.Turns);
+    }
+
+    [Fact]
+    public async Task QueueStory_ShouldRejectChangedSelection_WhenSettingsResolutionTakesTime()
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        f.OnModelRead = () => f.Pilot.Story = f.Pilot.Story with { Rev = 2, Column = "Sign-off" };
+
+        var error = await Assert.ThrowsAsync<FlowException>(() => f.Add(new("alpha", "high", Reviewer.AutoReview)));
+
+        Assert.Contains("changed", error.Message);
+        Assert.Empty(f.Runs.List());
     }
 
     [Theory]

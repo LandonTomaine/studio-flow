@@ -2278,7 +2278,21 @@ async function expectSavedQueue(id) {
   assert.ok(await queue.isEnabled());
 }
 
+async function checkReworkSelection() {
+  assert.equal((await queueSubmission(11)).form.revision, '1');
+  await setFlag('rework', true);
+  await useControl('#queue-11');
+  await page.waitForURL(origin + '/projects/pilot/features/10#notice');
+  assert.match(await page.locator('#notice').innerText(), /story changed/i);
+  await useControl('#sync-now');
+  assert.equal(await page.locator('#queue-11').innerText(), 'Queue for rework');
+  assert.equal((await queueSubmission(11)).form.revision, '2');
+  await setFlag('rework', false);
+  await useControl('#sync-now');
+}
+
 async function checkQueue() {
+  await checkReworkSelection();
   await setFlag('unavailable', true);
   await useControl('#sync-now');
   await page.getByText('Stale data').waitFor();

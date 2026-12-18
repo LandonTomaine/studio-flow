@@ -203,7 +203,7 @@ public sealed class LocalGateTests
         {
             var project = f.Project with { Map = map with { Targets = [map.Targets[0] with { Delivery = plan }] } };
             Assert.False((await new CheckReadiness(f.Pilot).Handle(project, "app", default)).Ready);
-            await Assert.ThrowsAsync<FlowException>(() => f.Queue.Handle(project, 10, 11, "app", default));
+            await Assert.ThrowsAsync<FlowException>(() => f.Queue.Handle(project, 10, 11, "app", default, f.Pilot.Story.Rev));
             Assert.Empty(f.Runs.List());
         }
     }

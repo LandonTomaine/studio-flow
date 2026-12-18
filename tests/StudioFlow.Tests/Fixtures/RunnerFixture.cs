@@ -49,6 +49,7 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
     public StudioFlow.Application.Delivery.WorkInCodex.WorkInCodex Interactive => new(Authority, new(Pilot, this), Runs, this);
     public CodexModel[] Models = [new("alpha", "Alpha", ["medium", "high"]), new("beta", "Beta", ["high", "persistent"])];
     public int ModelReads;
+    public Action? OnModelRead;
     public string? WrongModel;
     public string? WrongEffort;
     public Reviewer? UnexpectedChoice;
@@ -57,6 +58,7 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
     public Task<CodexCatalog> List(CancellationToken ct)
     {
         ModelReads++;
+        OnModelRead?.Invoke();
         return Task.FromResult(new CodexCatalog(Models, ReviewChoices));
     }
     public DriveRun Driver => new(Runs, this, Authority, this, this, this);
@@ -113,7 +115,7 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
         Writes = new(Pilot);
     }
     public Task<Run> Add() => Add(null);
-    public Task<Run> Add(QueueSettings? settings) => Queue.Handle(Project, 10, Pilot.Story.Id, "app", default, settings);
+    public Task<Run> Add(QueueSettings? settings) => Queue.Handle(Project, 10, Pilot.Story.Id, "app", default, Pilot.Story.Rev, settings);
 
     // Model a saved pre-upgrade run. Production always queues the current schema.
     public async Task<Run> ExistingV1(QueueSettings? settings = null)

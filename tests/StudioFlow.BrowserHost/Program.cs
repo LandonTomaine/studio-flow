@@ -264,6 +264,7 @@ internal sealed class TestModels(string root) : ICodexModels
 internal sealed class BrowserBoard(Pilot pilot, string root, Pilot delivery, Ticket delivered) : ITeamBoard
 {
     private bool Has(string flag) => File.Exists(Path.Join(root, flag));
+    private Ticket CurrentStory => Has("rework") ? pilot.Story with { Column = "Sign Off", Rev = 2 } : pilot.Story;
     private Ticket Standalone => new(18, 1, "User Story", "Show the author", "Active", "Build", "proof", "sprint",
         null, [], [], [], "Show the author below each title.")
     { Tags = Has("unassigned") ? null : "studio:pilot" };
@@ -291,7 +292,7 @@ internal sealed class BrowserBoard(Pilot pilot, string root, Pilot delivery, Tic
         Ticket[] stories = Has("standalone")
             ? [Standalone, Standalone with { Id = 19, Title = "Search by author", Column = "Refinement" }]
             : [];
-        return Task.FromResult(new Snapshot(Definition, Has("empty") ? [] : [pilot.Feature, pilot.Story, delivery.Story, .. bugs, other, .. stories],
+        return Task.FromResult(new Snapshot(Definition, Has("empty") ? [] : [pilot.Feature, CurrentStory, delivery.Story, .. bugs, other, .. stories],
             DateTimeOffset.UtcNow));
     }
 
@@ -304,7 +305,7 @@ internal sealed class BrowserBoard(Pilot pilot, string root, Pilot delivery, Tic
             13 when Has("bugs") => LinkedBug,
             17 => Bug,
             18 when Has("standalone") => Standalone,
-            _ => Has("moved") ? pilot.Story with { Column = "Refinement" } : pilot.Story
+            _ => Has("moved") ? pilot.Story with { Column = "Refinement" } : CurrentStory
         };
         return Task.FromResult(new Position(Definition, ticket, DateTimeOffset.UtcNow, Has("unavailable")));
     }
