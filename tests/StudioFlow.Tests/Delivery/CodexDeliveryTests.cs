@@ -185,12 +185,21 @@ public sealed class CodexDeliveryTests
         f.RunTest = async (current, report) => await report(new("Delivery report", "Ready", f.Runs.Get(current.Id).ActiveTurn));
         f.Pilot.Story = f.Pilot.Story with { Parent = null };
         var story = f.Pilot.Story;
+        Assert.NotNull((await f.Interactive.Handle(f.Project, null, story.Id, story.Rev, "app", default)).Draft);
         var run = await f.Queue.Handle(f.Project, null, story.Id, "app", default, expectedRevision: story.Rev);
         Assert.Null(run.Feature);
         Assert.Equal(story.Id, f.Runs.Get(run.Id).Story);
         await f.Driver.Handle(run.Id, default);
         Assert.Equal(DeliveryReport.Ready, f.Runs.Get(run.Id).CodexReport);
         Assert.Contains("\"Feature\":null", f.LastAssignment);
+        Assert.Null(story.Tags);
+        var data = JsonSerializer.Deserialize<JsonElement>(f.LastAssignment.Split('\n').Last());
+        var match = data.GetProperty("VerifiedMatch");
+        Assert.Equal((f.Project.Key, "app", Pilot.Remote, "Build"),
+            (match.GetProperty("Project").GetString(), match.GetProperty("Target").GetString(),
+             match.GetProperty("Remote").GetString(), match.GetProperty("Column").GetString()));
+        Assert.Contains("If an optional studio: tag is missing, proceed without adding one", f.LastAssignment);
+        Assert.Contains("ask for clarification before writing", f.LastAssignment);
         Assert.Equal("Build", f.Pilot.Story.Column);
     }
 

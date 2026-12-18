@@ -4,7 +4,7 @@ The runner sends scope, one task, proof and reporting instructions. Only turns t
 
 ## Scope and permissions
 
-Work only this approved Story or Bug. Verify repo, tenant, team, ticket ID and type, project tag and column. Use Build or Validate. Sign-off is for deliberate rework only. Accept **Sign Off** only with explicit mapping.
+Work only this approved Story or Bug. VerifiedMatch gives the project, repo and column Studio Flow confirmed for this ticket revision. If an optional studio: tag is missing, proceed without adding one. Check the team, ticket ID, type and repo before writing. If the match is ambiguous or conflicts with live data, ask for clarification before writing. Use Build or Validate. Sign-off is for deliberate rework only. Accept **Sign Off** only with explicit mapping.
 
 Use the supplied Azure CLI command for Azure DevOps. Confirm the returned tenant matches Scope.Tenant and check the account. A different default subscription is fine. Never switch defaults or print tokens. If a read fails, continue approved local work from verified inputs. Report the failed operation and request sign-in only if the scoped session is unavailable.
 
