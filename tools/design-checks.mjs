@@ -1,6 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { Linter } from 'eslint';
+import stylelint from 'stylelint';
 
 const web = 'src/StudioFlow.Web';
 const assets = resolve(web, 'wwwroot');
@@ -12,8 +13,8 @@ for (const root of [join(web, 'Pages'), assets]) {
     const contents = await readFile(file, 'utf8');
     function report(id, match, rule, fix, example) {
       if (!match) return;
-      const line = contents.slice(0, match.index).split('\n').length;
-      const construct = match[0].replace(/\s+/g, ' ').slice(0, 80);
+      const line = match.line ?? contents.slice(0, match.index).split('\n').length;
+      const construct = (match.text ?? match[0]).replace(/\s+/g, ' ').slice(0, 80);
       issues.push(
         '[' +
           id +
@@ -33,9 +34,19 @@ for (const root of [join(web, 'Pages'), assets]) {
       );
     }
     if (name.endsWith('.css') && name !== 'tokens.css') {
+      const { results } = await stylelint.lint({
+        code: contents,
+        config: {
+          rules: {
+            'color-named': 'never',
+            'color-no-hex': true,
+            'function-disallowed-list': [/^(?:rgba?|hsla?|oklch)$/i],
+          },
+        },
+      });
       report(
         'SFUI001',
-        /#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch)\(/i.exec(contents),
+        results[0].warnings[0],
         'Use color tokens',
         'Move the color into a named variable and reference it with var()',
         'src/StudioFlow.Web/wwwroot/tokens.css',

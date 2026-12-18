@@ -43,3 +43,24 @@ test('real inline behavior and external imports after comments keep their origin
     assert.match(result.stderr, new RegExp('\\[SFUI002\\].*' + file + '\\.cshtml:2 '));
   assert.match(result.stderr, /\[SFUI003\].*app\.js:2 /);
 });
+
+test('tokens, comments, selectors and inherited colors are allowed', (t) => {
+  const result = check(t, {
+    'wwwroot/tokens.css': ':root { --danger: red; --ink: #111; }',
+    'wwwroot/card.css':
+      '/* color: #fff; */\n#abc { color: var(--danger); border-color: currentcolor; background: transparent; }',
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('named colors, hex and color functions outside the token sheet identify the declaration', (t) => {
+  const result = check(t, {
+    'wwwroot/named.css': '.a {\n  color: red;\n}',
+    'wwwroot/border.css': '.b {\n  border: 1px solid RebeccaPurple;\n}',
+    'wwwroot/hex.css': '/* color: #fff; */\n.a { color: #123456; }',
+    'wwwroot/function.css': '.a {\n  color: RGB(1 2 3);\n}',
+  });
+  assert.equal(result.status, 1);
+  for (const file of ['named', 'border', 'hex', 'function'])
+    assert.match(result.stderr, new RegExp('\\[SFUI001\\].*' + file + '\\.css:2 '));
+});
