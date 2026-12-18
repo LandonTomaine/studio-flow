@@ -89,6 +89,8 @@ public interface IFeatureFiles
 {
     Checkpoint? Shared(Workspace project, int id);
     FeatureFiles Read(Workspace project, int id);
+    DeliveryCheck? Checked(Workspace project, int feature, int story);
+    void SaveCheck(Workspace project, int feature, int story, DeliveryCheck check);
     void SavePending(Workspace project, Checkpoint approved);
     void Prepare(Workspace project, Checkpoint checkpoint);
     void Select(Workspace project, int id, string[] keys);

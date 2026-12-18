@@ -19,7 +19,7 @@ After interruption, check actual remote state before repeating a write. Never cr
 
 With a previous run folder, inspect its receipt, checkout and actual PR read-only. Reuse the existing branch and PR in the new run folder. Fetch local commits if needed. Stop if prior changes are uncommitted or evidence conflicts.
 
-Save `delivery-receipt.json` directly in RunFolder, outside the checkout. Include `run`, current `dispatch`, numeric `story`, configured `repo` remote, base, branch, commit and last action. Once published, include `pr` as a direct Azure Repos URL. Set `result` to `waiting` for pending checks or review and `blocked` for a failure after the PR opens. Keep the PR link available in both cases.
+Save `delivery-receipt.json` directly in RunFolder, outside the checkout. Include `run`, current `dispatch`, numeric `story`, configured `repo` remote, `base`, `branch`, full `commit` and last action. Once published, include `pr` as a direct Azure Repos URL. Set `result` to `waiting` for pending checks or review, `blocked` for a failure after the PR opens or `ready` for a verified handoff. Keep the PR link and update the receipt on each turn.
 
 ## Build and verify
 

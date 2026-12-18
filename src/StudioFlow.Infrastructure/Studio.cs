@@ -13,6 +13,7 @@ using StudioFlow.Application.Delivery.StoryHandoff;
 using StudioFlow.Application.Delivery.WatchReviews;
 using StudioFlow.Application.Delivery.WorkInCodex;
 using StudioFlow.Application.Features;
+using StudioFlow.Application.Features.CheckDelivery;
 using StudioFlow.Application.Features.PrepareCheckpoint;
 using StudioFlow.Application.Features.ReadFeature;
 using StudioFlow.Application.Features.RecordApproval;
@@ -47,6 +48,7 @@ public sealed class Studio : IDisposable
     public ReadBoard Board { get; }
     public CheckPosition Position { get; }
     public ReadFeature Feature { get; }
+    public CheckDelivery CheckDelivery { get; }
     public RecordApproval Approve { get; }
     public PrepareCheckpoint Prepare { get; }
     public SelectCases Select { get; }
@@ -87,7 +89,8 @@ public sealed class Studio : IDisposable
         Runs = new(Files);
         Runner = new(Runs, runnerStart ?? (teamBoard is null ? new LocalRunnerStart(Files) : null), clock);
         var repository = new DeliveryRepository(checkout, auth, queries);
-        var handoff = new VerifyHandoff(board, repository, Runs, clock);
+        CheckDelivery = new(Features, board, repository, Runs, clock);
+        var handoff = new VerifyHandoff(board, repository, Runs, clock, Features);
         Approve = new(Features, board, clock, Runs, handoff);
         Prepare = new(Features, board, checkout, handoff);
         Select = new(Features);

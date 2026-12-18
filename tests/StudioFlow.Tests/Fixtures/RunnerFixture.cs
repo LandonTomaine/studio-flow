@@ -46,6 +46,7 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
     public bool CodexDelivery;
     public int Prepared;
     public QueueStory Queue => new(Authority, Runs, this, Defaults, CodexDelivery);
+    public StudioFlow.Application.Delivery.WorkInCodex.WorkInCodex Interactive => new(Authority, new(Pilot, this), Runs, this);
     public CodexModel[] Models = [new("alpha", "Alpha", ["medium", "high"]), new("beta", "Beta", ["high", "persistent"])];
     public int ModelReads;
     public string? WrongModel;
@@ -151,9 +152,14 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
     }
     public Task<string?> CleanRevision(Run run, CancellationToken ct) =>
         LocalRevision is null ? Task.FromResult<string?>(Revision) : LocalRevision(run);
+    public Task<string> TestDelivery(Workspace project, Target target, Run? run, string folder, int pr, string revision, CancellationToken ct) =>
+        TestSuccess && revision == Revision && pr == 123 && folder == (run?.Worktree ?? project.TargetPath(target.Name))
+            ? Task.FromResult("feature/11_filter") : throw new FlowException("Test checkout mismatch.");
+    public ReviewTarget? LastReview;
     public Task<ReviewPage> Review(Workspace project, ReviewTarget target, CancellationToken ct)
     {
         Reviews++;
+        LastReview = target;
         BeforeReview?.Invoke(Reviews);
         if (ReviewDenied) throw new FlowException("PR read denied.", denied: true);
         if (ReviewMalformed) throw new KeyNotFoundException("Unexpected private response");

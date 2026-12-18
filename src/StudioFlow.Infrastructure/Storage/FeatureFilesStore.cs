@@ -33,6 +33,12 @@ public sealed class FeatureFilesStore(LocalFiles local, Checkout checkout) : IFe
             LocalFiles.Optional<string>(Local(project, id, "activity.json")));
     }
 
+    public DeliveryCheck? Checked(Workspace project, int feature, int story) =>
+        LocalFiles.Optional<DeliveryCheck>(Local(project, feature, $"check-{story}.json"));
+
+    public void SaveCheck(Workspace project, int feature, int story, DeliveryCheck check) =>
+        LocalFiles.Write(Local(project, feature, $"check-{story}.json"), check);
+
     public void SavePending(Workspace project, Checkpoint approved) =>
         LocalFiles.Write(Local(project, approved.Feature, "approval.json"), approved);
 

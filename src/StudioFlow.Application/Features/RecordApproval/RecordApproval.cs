@@ -65,7 +65,7 @@ public sealed class RecordApproval(IFeatureFiles files, ITeamBoard board, TimePr
             artifacts.ToArray(), stories.Values.ToArray(), cases.Values.ToArray())
         {
             Deliveries = request.Through is "5.3" or "5.4"
-                ? DeliveryReceipt.ForHandoff(project, id, live, stories.Values, old.Deliveries, runs?.List() ?? [])
+                ? DeliveryReceipt.ForHandoff(project, id, live, stories.Values, old.Deliveries, runs?.List() ?? [], files)
                 : []
         };
         checkpoint.Validate(project.Key, id);

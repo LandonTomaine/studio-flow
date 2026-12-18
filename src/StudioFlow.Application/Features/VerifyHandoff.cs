@@ -7,7 +7,8 @@ namespace StudioFlow.Application.Features;
 
 // Review, checks and board position can change even when the commit has not.
 // Query again at both human approval and staging, including on a second checkout.
-public sealed class VerifyHandoff(ITeamBoard board, IDeliveryRepository repository, IRuns runs, TimeProvider clock)
+public sealed class VerifyHandoff(ITeamBoard board, IDeliveryRepository repository, IRuns runs, TimeProvider clock,
+    IFeatureFiles files)
 {
     public async Task Handle(Workspace project, Checkpoint checkpoint, BoardView live, CancellationToken ct)
     {
@@ -20,7 +21,8 @@ public sealed class VerifyHandoff(ITeamBoard board, IDeliveryRepository reposito
             if (target is null || target.Delivery != review.Plan || target.Branch != review.Base || target.Validate != proof.Command)
                 throw new FlowException($"Verify the configured target and required checks for story {story.Id}.");
             var query = new ReviewTarget(target.Remote, review.Branch, review.Base, story.Id,
-                proof.PullRequest, proof.Revision, review.Plan);
+                proof.PullRequest, proof.Revision, review.Plan)
+            { CurrentDemo = review.CurrentDemo };
             var page = await repository.Review(project, query, ct);
             if (!page.Active || page.Revision != proof.Revision || page.Checks is not { } checks ||
                 checks.Revision != proof.Revision || !checks.Complete(review.Plan) ||
@@ -29,11 +31,12 @@ public sealed class VerifyHandoff(ITeamBoard board, IDeliveryRepository reposito
             var position = await board.Position(scope, story.Id, ct);
             var result = CheckPosition.Evaluate(scope, checkpoint.Feature, story.Id, position, clock.GetUtcNow());
             if (!result.Allowed || position.Board.Id != review.Board || position.Board.Field != review.Field ||
-                position.Story.Column == "Build" || Digest.Story(position.Story) != story.ScopeHash)
+                position.Story.Column == "Build" || Digest.Story(position.Story) != story.ScopeHash ||
+                ProjectMembership.TagIssue(project.Key, position.Story) is not null)
                 throw new FlowException($"Verify the handoff column and approved scope of story {story.Id}.");
         }
         var current = DeliveryReceipt.ForHandoff(project, checkpoint.Feature, live, checkpoint.Stories,
-            checkpoint.Deliveries, runs.List());
+            checkpoint.Deliveries, runs.List(), files);
         if (!current.SequenceEqual(checkpoint.Deliveries))
             throw new FlowException("The recorded delivery changed. Review the current evidence before sharing.");
     }

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using StudioFlow.Application.Delivery;
 using StudioFlow.Application.Features;
+using StudioFlow.Application.Features.CheckDelivery;
 using StudioFlow.Application.Features.PrepareCheckpoint;
 using StudioFlow.Application.Features.RecordApproval;
 using StudioFlow.Application.Projects;
@@ -11,6 +12,80 @@ namespace StudioFlow.Tests.Features;
 
 public sealed class HandoffProofTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handoff_ShouldStartFromTestedCurrentWork_WhenQueuedOrInteractive(bool queued)
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        if (queued)
+        {
+            f.RunTest = (run, send) => send(new("Delivery report", "Ready", f.Runs.Get(run.Id).ActiveTurn));
+            var run = await f.Add();
+            await f.Deliver(run.Id);
+            Assert.Equal(Stage.Closed, f.Runs.Get(run.Id).Stage);
+        }
+        else
+        {
+            var draft = await f.Interactive.Handle(f.Project, 10, 11, f.Pilot.Story.Rev, "app", default);
+            Assert.Equal(11, draft.Draft!.Story);
+            Assert.Empty(f.Runs.List());
+        }
+        var pr = new StudioFlow.Application.Boards.PullRequest("reader", 123, "Filter", "active",
+            $"{Pilot.Remote}/pullrequest/123", f.Revision);
+        f.Pilot.Story = f.Pilot.Story with { PullRequests = [pr], Column = "Validate" };
+        var verify = new VerifyHandoff(f.Pilot, f, f.Runs, f, f.Pilot);
+        var approve = new RecordApproval(f.Pilot, f.Pilot, f, f.Runs, verify);
+        var prepare = new PrepareCheckpoint(f.Pilot, f.Pilot, f.Pilot, verify);
+        Task<Checkpoint> Record() => approve.Handle(f.Project, 10,
+            new("5.3", "Reviewed the search demo", [], [], ["5.2", "5.3"]), default);
+
+        f.Page = f.Current();
+        await Assert.ThrowsAsync<FlowException>(Record);
+        var test = new CheckDelivery(f.Pilot, f.Pilot, f, f.Runs, f);
+        var folder = queued ? Assert.Single(f.Runs.List()).Worktree : f.Project.TargetPath("app");
+        Task<DeliveryReceipt> Check() => test.Handle(f.Project, 10, 11, 123, f.Revision, folder, ["node --test"], default);
+        await Check();
+        f.TestSuccess = false;
+        await Assert.ThrowsAsync<FlowException>(Check);
+        await Assert.ThrowsAsync<FlowException>(Record);
+        f.TestSuccess = true;
+        await Check();
+        f.Pilot.Story = f.Pilot.Story with { Column = "Build" };
+        await Assert.ThrowsAsync<FlowException>(Record);
+        f.Pilot.Story = f.Pilot.Story with { Column = "Validate" };
+        f.Page = f.Current(reviewed: false);
+        await Assert.ThrowsAsync<FlowException>(Record);
+        f.Page = f.Current() with { Revision = new string('c', 40) };
+        await Assert.ThrowsAsync<FlowException>(Record);
+        f.Page = f.Current(demo: "https://example.org/other");
+        await Assert.ThrowsAsync<FlowException>(Record);
+        Assert.Null(f.Pilot.Data.Pending);
+        f.Page = f.Current();
+        var proof = Assert.Single((await Record()).Deliveries);
+        Assert.Equal((123, f.Revision, "node --test"), (proof.PullRequest, proof.Revision, proof.Command));
+        Assert.True(f.LastReview!.CurrentDemo);
+        f.Pilot.Story = f.Pilot.Story with { PullRequests = [pr with { Revision = new string('c', 40) }] };
+        await Assert.ThrowsAsync<FlowException>(() => prepare.Handle(f.Project, 10, [], default));
+        f.Pilot.Story = f.Pilot.Story with { PullRequests = [pr] };
+        var shared = await prepare.Handle(f.Project, 10, [], default);
+        Assert.Equal("5.3", shared.Through);
+        using var second = new RunnerFixture();
+        second.Pilot.Story = f.Pilot.Story;
+        var json = JsonSerializer.Serialize(shared, LocalFiles.Json);
+        second.Pilot.Data = second.Pilot.Data with { Shared = JsonSerializer.Deserialize<Checkpoint>(json, LocalFiles.Json)!.Validate("pilot", 10) };
+        var next = new RecordApproval(second.Pilot, second.Pilot, second, second.Runs,
+            new(second.Pilot, second, second.Runs, second, second.Pilot));
+        Task<Checkpoint> Final() => next.Handle(second.Project, 10, new("5.4", "Hand off", [], []), default);
+        second.Page = second.Current(reviewed: false);
+        await Assert.ThrowsAsync<FlowException>(Final);
+        second.Page = second.Current();
+        Assert.Equal(proof, Assert.Single((await Final()).Deliveries));
+        Assert.True(second.LastReview!.CurrentDemo);
+        Assert.DoesNotContain(folder, json);
+        Assert.Equal((0, 0), (f.Publications, f.Writes.Moves));
+    }
+
     [Theory]
     [InlineData("pending")]
     [InlineData("failed")]
@@ -28,7 +103,7 @@ public sealed class HandoffProofTests
         await f.Watch.Poll(default);
         var ready = f.Runs.Get(run.Id);
         f.Pilot.Story = f.Pilot.Story with { PullRequests = [ready.Pr!] };
-        var verify = new VerifyHandoff(f.Pilot, f, f.Runs, f);
+        var verify = new VerifyHandoff(f.Pilot, f, f.Runs, f, f.Pilot);
         var approve = new RecordApproval(f.Pilot, f.Pilot, f, f.Runs, verify);
         var prepare = new PrepareCheckpoint(f.Pilot, f.Pilot, f.Pilot, verify);
         Task<Checkpoint> Record() => approve.Handle(Pilot.Work, 10,
@@ -57,7 +132,7 @@ public sealed class HandoffProofTests
         var shared = await prepare.Handle(Pilot.Work, 10, [], default);
         Assert.NotNull(Assert.Single(shared.Deliveries).Review);
         using var second = new RunnerFixture();
-        var next = new RecordApproval(f.Pilot, f.Pilot, f, second.Runs, new(f.Pilot, f, second.Runs, f));
+        var next = new RecordApproval(f.Pilot, f.Pilot, f, second.Runs, new(f.Pilot, f, second.Runs, f, f.Pilot));
         Task<Checkpoint> Final() => next.Handle(Pilot.Work, 10, new("5.4", "Hand off", [], []), default);
         Change(true);
         await Assert.ThrowsAsync<FlowException>(Final);

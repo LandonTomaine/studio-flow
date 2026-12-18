@@ -223,6 +223,7 @@ public sealed partial class DriveRun(IRuns runs, IProjects projects, AuthorizeSt
         {
             ActiveTurn = null,
             LastTurn = turn,
+            CompletedDispatch = completed && r.CodexDelivery ? r.Dispatch : r.CompletedDispatch,
             Dispatch = null,
             ReconciliationPending = completed && r.Policy is not null && r.Review is { Restored: false },
             ReviewedWithFreshTest = completed && turn is not null && r.Pending.Length > 0 &&

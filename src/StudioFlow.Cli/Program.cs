@@ -124,6 +124,9 @@ static async Task<object> Execute(string[] a, Studio app, CancellationToken ct)
         case ["position", _, _, var story]:
             var check = await app.Position.Handle(project, id, int.Parse(story), ct);
             return new { check.Allowed, check.Message, check.Verified?.Rev, check.Verified?.Type };
+        case ["check-delivery", _, _, var child, var number, var revision, .. var tests] when id > 0 &&
+            int.TryParse(child, out var ticket) && ticket > 0 && int.TryParse(number, out var pr) && pr > 0:
+            return await app.CheckDelivery.Handle(project, id, ticket, pr, revision, Environment.CurrentDirectory, tests, ct);
         case ["approve", _, _, var through, var evidence, .. var options]:
             var values = Pairs(options);
             var covered = values.Remove("covers", out var range) ? range.Split(',') : null;
@@ -159,6 +162,7 @@ static string Help() => """
       status KEY FEATURE
       activity KEY FEATURE "short summary"
       position KEY FEATURE STORY
+      check-delivery KEY FEATURE STORY PR COMMIT "FAST COMMAND" ["FULL COMMAND"]    Run from the ticket checkout.
       approve KEY FEATURE THROUGH "human decision reference" [covers=1.1,1.2] [story:ID=TARGET ...] [case:KEY=HASH ...]
       prepare KEY FEATURE [CASE_KEY=PUBLISHED_ID ...]
     Approve only the reviewed step and exact drafts. Codex handles publishing, commits and pushes.

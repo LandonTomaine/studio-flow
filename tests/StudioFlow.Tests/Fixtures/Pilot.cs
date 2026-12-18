@@ -48,6 +48,9 @@ public sealed class Pilot : ITeamBoard, IFeatureFiles, ICheckout
     public Checkpoint? OtherCheckpoint { get; set; }
     public Checkpoint? Shared(Workspace project, int id) => project.Key == Map.Key ? Data.Shared : OtherCheckpoint;
     public FeatureFiles Read(Workspace project, int id) => Data;
+    private readonly Dictionary<(int, int), DeliveryCheck> checks = [];
+    public DeliveryCheck? Checked(Workspace project, int feature, int story) => checks.GetValueOrDefault((feature, story));
+    public void SaveCheck(Workspace project, int feature, int story, DeliveryCheck check) => checks[(feature, story)] = check;
     public void SavePending(Workspace project, Checkpoint approved) => Data = Data with { Pending = approved };
     public void Prepare(Workspace project, Checkpoint checkpoint) => Data = Data with { Shared = checkpoint, Pending = null };
     public void Select(Workspace project, int id, string[] keys) => Data = Data with { Selected = keys };

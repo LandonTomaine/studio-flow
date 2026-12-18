@@ -71,6 +71,7 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
     public string? ActiveTurn { get; init; }
     public string? LastTurn { get; init; }
     public Guid? Dispatch { get; init; }
+    public Guid? CompletedDispatch { get; init; }
     public string? BaseRevision { get; init; }
     public string? Head { get; init; }
     public string? RemoteHead { get; init; }
@@ -285,6 +286,7 @@ public interface IDeliveryRepository
     Task<string> Create(Projects.Workspace project, Run run, CancellationToken ct);
     void PrepareCodexWorkspace(Run run) => throw new FlowException("This runner cannot prepare a Codex workspace.");
     Task<string?> CleanRevision(Run run, CancellationToken ct);
+    Task<string> TestDelivery(Workspace project, Target target, Run? run, string folder, int pr, string revision, CancellationToken ct);
     Task<ReviewPage> Review(Projects.Workspace project, ReviewTarget target, CancellationToken ct);
 }
 public interface INativeCodex

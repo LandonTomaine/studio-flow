@@ -38,4 +38,14 @@ Follow Home’s policy, including code review when shared. Get approval for the 
 
 Sync, verify files and revision with `status KEY FEATURE`, report failures and retry only missing actions. Resolve conflicts together.
 
-For 5.3 and 5.4 verify each reviewed story and open PR. The CLI checks the exact linked revision at approval and staging. For new handoffs it also reads the current checks, review, evidence and team column, including from a second checkout. The portable receipt includes the public branch, base, required checks, board identity and a hash of the evidence link. Local activity, credentials and thread IDs stay private. A moved PR head needs fresh validation.
+## Verify delivery
+
+For each reviewed ticket, check the open PR and [Demo](delivery.md#pull-request-handoff) against its source commit. Use the registered code checkout for **Work in Codex** or the completed run’s isolated checkout for queued work. From that clean ticket branch, invoke the [CLI](../../README.md#cli) by absolute path with the same site data folder.
+
+```text
+check-delivery KEY FEATURE STORY PR COMMIT "FAST COMMAND" ["FULL COMMAND"]
+```
+
+Use the full commit ID and exact configured commands. Omit the second command for PR builds or identical checks. This runs the tests and saves local proof. A failed retry clears the previous result. People move the ticket to Validate.
+
+At 5.3 and 5.4, `approve` and `prepare` recheck the linked commit, independent review, checks, Demo and board position. A changed commit or Demo needs fresh verification. A second checkout can reuse the shared receipt without local run data. Neither command publishes or merges the PR.
