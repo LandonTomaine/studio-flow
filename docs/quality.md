@@ -28,6 +28,6 @@ Use `dotnet format StudioFlow.slnx --no-restore --include PATH` for C# and `npm 
 
 ## Protected settings
 
-`npm run quality:check` uses [a reviewed snapshot](../tools/guard-quality.mjs) so a ZIP needs no Git history. The baseline pins seven protected files by SHA-256. Six match the preceding protected set byte for byte. The only .gitattributes change removes an obsolete `-text` exception for a deleted reference file. The remaining rule is `* text=auto eol=lf`. ESLint and Stylelint retain their complete scope and zero-warning limits.
+`npm run quality:check` verifies [reviewed SHA-256 pins](../tools/guard-quality.mjs), lint coverage and zero-warning limits. It works from a ZIP without Git history.
 
 SFQ001 scans all source lines for suppressions and skips. SFQ002 checks protected files and lint scope. [Mutation tests](../tools/guard-quality.test.mjs) exercise both. Restore the reported rule. Any intentional change needs independent review of the exact scope and reason before updating a pin. Never derive a passing baseline from the current checkout during validation.
