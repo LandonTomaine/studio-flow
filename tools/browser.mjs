@@ -12,10 +12,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const work = await mkdtemp(join(tmpdir(), 'studio-flow-smoke-'));
+const tempRoot = await realpath(tmpdir());
+const work = await mkdtemp(join(tempRoot, 'studio-flow-smoke-'));
 const home = join(work, 'home');
 const documents = join(home, 'studioflow', 'features', '10');
-const tempRoot = await realpath(tmpdir());
 const remote = 'https://dev.azure.com/example/proof/_git/reader';
 const git = (...args) =>
   execFileSync(
