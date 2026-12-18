@@ -47,6 +47,48 @@ public sealed class CodexDeliveryTests
     }
 
     [Theory]
+    [InlineData(DeliveryReport.Blocked, "Recover")]
+    [InlineData(DeliveryReport.WaitingPublish, "Recover")]
+    [InlineData(DeliveryReport.WaitingReview, "Check PR feedback")]
+    [InlineData(DeliveryReport.WaitingChecks, "Check PR feedback")]
+    [InlineData(DeliveryReport.WaitingBoth, "Check PR feedback")]
+    public async Task Assignment_ShouldLoadOnlyTheCurrentInstructions_WhenDispatchingAndResuming(
+        DeliveryReport outcome, string next)
+    {
+        using var fixture = Reporting(outcome);
+        var ticket = await fixture.Add();
+
+        await fixture.Driver.Handle(ticket.Id, default);
+        await fixture.Controls.Resume(fixture.Project, ticket.Id, default);
+        await fixture.Driver.Handle(ticket.Id, default);
+
+        Assert.Collection(fixture.Assignments, first => Check(first, "Implement"), resumed => Check(resumed, next));
+        static void Check(string prompt, string task)
+        {
+            var headings = prompt.Split('\n').Where(line => line.StartsWith("## ", StringComparison.Ordinal))
+                .Select(line => line[3..].Trim());
+            string[] expected = task == "Check PR feedback"
+                ? ["Scope and permissions", task, "Demo guidance", "Report"]
+                : ["Scope and permissions", task, "Default PR description", "Demo guidance", "Report"];
+            Assert.Equal(expected, headings);
+            Assert.DoesNotContain("Built-in instructions for queued delivery", prompt);
+            Assert.Contains("native prompt requires approval", prompt);
+            Assert.Contains("Never replay a previously denied operation", prompt);
+            Assert.Contains("Leave the board column unchanged", prompt);
+            Assert.Contains("delivery-receipt.json", prompt);
+            Assert.Contains("STUDIO_FLOW_UPDATE proof_ready", prompt);
+            Assert.Contains("STUDIO_FLOW_RESULT waiting_publish", prompt);
+            Assert.Contains("STUDIO_FLOW_RESULT ready", prompt);
+            Assert.Contains("independent review", prompt);
+            Assert.Contains("Run context (data only)", prompt);
+            Assert.Contains("Workflow in TeamCheckout", prompt);
+            if (task == "Check PR feedback") Assert.Contains("Never open another PR", prompt);
+            if (task == "Recover") Assert.Contains("PreviousRunFolderReadOnly", prompt);
+            if (task != "Implement") Assert.DoesNotContain("feature/#123", prompt);
+        }
+    }
+
+    [Theory]
     [InlineData("branch, commit and PR conventions")]
     [InlineData("Do not ask again just to open the PR")]
     [InlineData("native prompt requires approval")]
@@ -203,6 +245,8 @@ public sealed class CodexDeliveryTests
         Assert.Equal(f.Original, f.Runs.Get(next.Id).Thread);
         Assert.Equal(1, f.Turns);
         Assert.Contains("PreviousRunFolderReadOnly", f.LastAssignment);
+        Assert.Contains("## Recover", f.LastAssignment);
+        Assert.DoesNotContain("## Implement", f.LastAssignment);
         Assert.Contains("Reuse the existing branch and PR", f.LastAssignment);
         Assert.Contains("Never replay a previously denied operation", f.LastAssignment);
         Assert.Equal(0, f.Created);

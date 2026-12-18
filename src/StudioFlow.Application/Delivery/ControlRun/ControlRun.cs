@@ -75,7 +75,7 @@ public sealed partial class ControlRun(IRuns runs, INativeCodex native, Authoriz
         if (run.ReconciliationPending || run.Purpose == Purpose.Verify) return run.Purpose;
         if (run.Purpose == Purpose.Publish && run.Publication is { } grant && (grant.AccessDenied || run.Pr?.Revision != grant.Revision))
             return Purpose.Publish;
-        if (run.Pending.Length > 0) return Purpose.Feedback;
+        if (run.CanCheckPrFeedback || run.Pending.Length > 0) return Purpose.Feedback;
         return run.Thread.HasValue ? Purpose.Recover : Purpose.Implement;
     }
 

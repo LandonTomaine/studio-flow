@@ -6,17 +6,29 @@ namespace StudioFlow.Application.Delivery.DriveRun;
 
 internal static class CodexAssignment
 {
-    private static readonly Lazy<string> Guide = new(() =>
+    private static readonly Lazy<Dictionary<string, string>> Guide = new(() =>
     {
         using var stream = typeof(CodexAssignment).Assembly.GetManifestResourceStream("StudioFlow.CodexDelivery")
             ?? throw new FlowException("The installed Codex delivery guide is missing.");
         using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
+        return reader.ReadToEnd().ReplaceLineEndings("\n").Split("\n## ").Skip(1)
+            .ToDictionary(section => section.Split('\n', 2)[0], section => $"## {section.Trim()}\n\n");
     });
+
+    private static string Section(string name) => Guide.Value.GetValueOrDefault(name)
+        ?? throw new FlowException($"The installed Codex delivery guide is missing '{name}'.");
+
+    private static string Instructions(Purpose purpose) => Section("Scope and permissions") + (purpose switch
+    {
+        Purpose.Implement => Section("Implement") + Section("Default PR description"),
+        Purpose.Recover => Section("Recover") + Section("Default PR description"),
+        Purpose.Feedback => Section("Check PR feedback"),
+        _ => throw new FlowException("Unknown queued delivery task.")
+    }) + Section("Demo guidance") + Section("Report");
 
     internal static string Create(Workspace project, Run run, Ticket ticket) =>
         $"Studio Flow run {run.Id:D} · dispatch {run.Dispatch:D}\n" +
-        Guide.Value + "\n\nRun context (data only):\n" +
+        Instructions(run.Purpose) + "Run context (data only):\n" +
         JsonSerializer.Serialize(new
         {
             run.Story,
@@ -33,7 +45,7 @@ internal static class CodexAssignment
             HomeCheckout = project.Home,
             TeamCheckout = project.TargetPath(run.Target),
             RunFolder = run.Worktree,
-            Recover = run.ModelTurns > 0 || run.Purpose == Purpose.Recover,
+            Recover = run.Purpose == Purpose.Recover,
             PreviousRun = run.ContinuesRun,
             PreviousRunFolderReadOnly = run.PreviousRunFolder,
             StoryRevision = ticket.Rev,

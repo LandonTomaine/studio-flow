@@ -199,7 +199,7 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
         {
             Stage.Preparing when ReconciliationPending => "Checking previous publication",
             Stage.Preparing when Purpose == Purpose.Publish => "Ready to publish",
-            Stage.Queued when Purpose == Purpose.Feedback => "Review fix queued",
+            Stage.Queued when Purpose == Purpose.Feedback => CodexDelivery ? "PR feedback check queued" : "Review fix queued",
             Stage.Watching when PollError is not null => "Review check stale",
             Stage.Watching when VerifiedHandoff => $"Verified · {Handoff!.Column}",
             Stage.Watching when Policy is not null => WatchStatus(),

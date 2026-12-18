@@ -69,7 +69,8 @@ public sealed partial class DriveRun(IRuns runs, IProjects projects, AuthorizeSt
         await authorization.Recheck(project, run, ct);
         if (runs.Get(run.Id).Held) return null;
         repository.PrepareCodexWorkspace(run);
-        var purpose = run.Thread is null && run.ContinuesRun is null ? Purpose.Implement : Purpose.Recover;
+        var purpose = run.Thread is null && run.ContinuesRun is null ? Purpose.Implement :
+            run.Stage == Stage.Queued && run.Purpose == Purpose.Feedback ? Purpose.Feedback : Purpose.Recover;
         return new(run, purpose, (current, ticket) => CodexAssignment.Create(project, current, ticket));
     }
 
