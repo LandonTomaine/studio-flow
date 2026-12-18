@@ -8,7 +8,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 const [mapFile, name, action, expected, fix, ...extra] = process.argv.slice(2);
 if (!mapFile || !name || (action && (action !== '--install' || !expected)) || extra.length)
@@ -16,8 +16,9 @@ if (!mapFile || !name || (action && (action !== '--install' || !expected)) || ex
     'From the code target run node <studio-flow>/tools/bootstrap-hook.mjs <map.json> <target> [--install "approved fast command" ["fix command to display"]]',
   );
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', windowsHide: true }).trim();
-const root = realpathSync(git('rev-parse', '--show-toplevel'));
-if (realpathSync('.') !== root) throw new Error('Start in the selected Git checkout root.');
+// Git expands Windows short names even when the process inherited an abbreviated cwd.
+const root = realpathSync.native(git('rev-parse', '--show-toplevel'));
+if (realpathSync.native('.') !== root) throw new Error('Start in the selected Git checkout root.');
 const targets = JSON.parse(readFileSync(mapFile, 'utf8')).targets.filter((t) => t.name === name);
 if (targets.length !== 1 || targets[0].remote !== git('remote', 'get-url', 'origin'))
   throw new Error('The selected code target must match this exact origin.');
@@ -34,7 +35,7 @@ const scripts = existsSync('package.json')
   : [];
 const configured = spawnSync('git', ['config', '--get', 'core.hooksPath'], { windowsHide: true });
 const hooks = configured.status !== 1;
-const common = realpathSync(git('rev-parse', '--path-format=absolute', '--git-common-dir'));
+const common = realpathSync.native(git('rev-parse', '--path-format=absolute', '--git-common-dir'));
 const directory = join(common, 'hooks');
 const hook = join(directory, 'pre-push');
 const existing = ['pre-push', 'pre-commit'].filter((stage) => existsSync(join(directory, stage)));
@@ -59,7 +60,7 @@ if (command !== expected) throw new Error('The approved fast command changed. Re
 
 if (
   occupied ||
-  common !== resolve('.git') ||
+  common !== join(root, '.git') ||
   (existsSync(directory) && lstatSync(directory).isSymbolicLink())
 )
   throw new Error('Keep existing hook settings. Use the main checkout and review any integration manually.');

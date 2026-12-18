@@ -70,6 +70,20 @@ test('refuses an existing hooks path and a mismatched checkout without edits', (
   assert.equal(existsSync(hook), false);
 });
 
+test('rejects a subdirectory and a separate Git directory even with the expected origin', (t) => {
+  const { invoke, git, hook, options } = checkout(t);
+  const root = options.cwd;
+  options.cwd = join(root, 'child');
+  mkdirSync(options.cwd);
+  assert.match(invoke().stderr, /checkout root/);
+  options.cwd = root;
+  const separate = join(root, 'separate.git');
+  git('init', '--quiet', '--separate-git-dir', separate);
+  assert.match(invoke('--install', 'node --test').stderr, /main checkout/);
+  assert.equal(existsSync(join(separate, 'hooks/pre-push')), false);
+  assert.equal(existsSync(hook), false);
+});
+
 test('a printed stand-in is not a fast test command', (t) => {
   const { invoke, write, hook } = checkout(t);
   const target = { name: 'app', remote, validate: 'echo Studio Flow tests: 7' };
