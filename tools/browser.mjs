@@ -2450,14 +2450,24 @@ async function checkPrFollowUp(runPath, run) {
     pr,
   };
   await replaceFixture(join(folder, 'delivery-receipt.json'), JSON.stringify(receipt));
-  const waiting = { ...run, stage: 'Blocked', hold: 'None', message: null, codexReport: 'WaitingReview' };
+  const waiting = {
+    ...run,
+    thread: '77777777-7777-7777-7777-777777777777',
+    stage: 'Blocked',
+    hold: 'None',
+    message: null,
+    codexReport: 'WaitingReview',
+  };
   const state = async (snapshot) => {
     await replaceFixture(runPath, JSON.stringify(snapshot));
     await page.reload();
     return {
       status: await page.locator('#run-status').innerText(),
       action: await page.locator('#resume').innerText(),
-      link: await page.locator('#run-pr').getAttribute('href'),
+      link: await page.locator('#run-pr').evaluateAll((links) => links[0]?.href),
+      primary: await page
+        .locator('.run-head .primary:visible')
+        .evaluateAll((items) => items.map((item) => item.id)),
     };
   };
 
@@ -2465,7 +2475,13 @@ async function checkPrFollowUp(runPath, run) {
     status: 'Waiting for PR review',
     action: 'Have Studio Flow check PR feedback',
     link: pr,
+    primary: ['run-pr'],
   });
+  assert.ok(await page.locator('#takeover-details summary').isVisible());
+  const unopened = await state({ ...waiting, codexReport: 'WaitingPublish' });
+  assert.equal(unopened.link, undefined);
+  assert.equal(unopened.action, 'Resume ticket');
+  assert.deepEqual(unopened.primary, ['resume']);
   for (const [blocker, message, codexReport] of [
     ['Access', 'A required permission was denied.', 'Blocked'],
     ['Environment', 'Reconnect the local Codex service.', 'WaitingReview'],
@@ -2474,6 +2490,7 @@ async function checkPrFollowUp(runPath, run) {
       status: 'Blocked',
       action: 'Resume ticket',
       link: pr,
+      primary: ['resume'],
     });
     assert.equal(await page.locator('#run-message').innerText(), message);
     await noOverflow();
@@ -2517,6 +2534,7 @@ async function checkReviewerHold() {
   assert.equal(await page.locator('#thread-id').innerText(), thread);
   assert.match(await page.locator('#run-message').innerText(), /could not verify/);
   assert.equal(await page.locator('#take-over').count(), 0);
+  assert.equal(await page.locator('.run-head .primary:visible').getAttribute('id'), 'check-reviewer');
   await noOverflow();
   await accessible('reviewer verification');
   await useControl('#check-reviewer');
@@ -2538,6 +2556,7 @@ async function checkReviewerHold() {
   assert.equal(await page.locator('#copy-thread').isEnabled(), true);
   assert.equal(await page.locator('#resume').count(), 0);
   assert.equal(await page.locator('#continue-in-studio').isEnabled(), true);
+  assert.equal(await page.locator('.run-head .primary:visible').getAttribute('id'), 'continue-in-studio');
   assert.equal(await page.locator('#thread-id').innerText(), thread);
   await noOverflow();
 }

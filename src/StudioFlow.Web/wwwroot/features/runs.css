@@ -228,19 +228,6 @@
   border-top: 1px solid var(--line);
 }
 
-/* On a waiting run, open the PR first. On a blocked run, the recovery action leads. */
-.run-controls #run-pr ~ #resume:enabled,
-.run-controls #open-codex:enabled:has(~ :is(#resume, #retry-model):enabled) {
-  color: var(--ink);
-  background: var(--paper);
-  border-color: var(--field);
-}
-
-.run-controls #run-pr ~ #resume:enabled:hover,
-.run-controls #open-codex:enabled:has(~ :is(#resume, #retry-model):enabled):hover {
-  background: var(--pale);
-}
-
 button:disabled,
 button:disabled:hover {
   cursor: not-allowed;

@@ -25,6 +25,9 @@
         var canPause = false;
         var statusTone = Tone(run);
         var canReturn = run.ContinuedIn is null && run.CanContinueInNewChat && Model.RunnerEnabled;
+        var recoverFirst = Model.RunnerEnabled && run.ContinuedIn is null && run.Stage != Stage.Closed &&
+            (run.Held || run.Stage == Stage.Blocked) && !run.CanCheckPrFeedback;
+        var prFirst = !canReturn && !recoverFirst && (run.Pr is not null || Model.ReviewLink is not null);
         <div class="spread wrap run-heading">
             <a class="eyebrow" href="@Model.Workspace.Map.Scope.WorkItem(run.Story)" target="_blank" rel="noopener">@run.TicketType #@run.Story <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
             <a class="path-link" href="/projects/@key/tickets#item-@run.Story"><span aria-hidden="true">←</span> Back to work items</a>
@@ -60,29 +63,29 @@
                     <input name="runId" type="hidden" value="@run.Id"/>
                     @if (run.Pr is { } pull)
                     {
-                        <a class="button primary" id="run-pr" href="@pull.Url" target="_blank" rel="noopener">Open PR #@pull.Number <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+                        <a class="button @(prFirst ? "primary" : "")" id="run-pr" href="@pull.Url" target="_blank" rel="noopener">Open PR #@pull.Number <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
                     }
                     else if (Model.ReviewLink is { } reviewLink)
                     {
-                        <a class="button primary" id="run-pr" href="@reviewLink.Url" target="_blank" rel="noopener">Open PR #@reviewLink.Number <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
+                        <a class="button @(prFirst ? "primary" : "")" id="run-pr" href="@reviewLink.Url" target="_blank" rel="noopener">Open PR #@reviewLink.Number <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></a>
                     }
                     @if (canTakeOver && run.CodexDelivery)
                     {
                         <details id="takeover-details">
-                            <summary class="button primary">Take over in Codex</summary>
+                            <summary class="button">Take over in Codex</summary>
                             <p class="help">Stops the runner turn and opens this chat. Handing back starts a new chat for the same ticket.</p>
-                            <button name="command" value="takeover" id="take-over" class="button primary">Stop turn and open Codex</button>
+                            <button name="command" value="takeover" id="take-over" class="button">Stop turn and open Codex</button>
                         </details>
                     }
                     @if (run.Thread.HasValue && (!run.CodexDelivery || !run.ReviewerLocked && !run.UnconfirmedTurn && (run.Stage == Stage.Closed || run.RequiresNewChat || run.ContinuedIn is not null)))
                     {
-                        <button name="command" value="open" id="open-codex" class="button @(!canReturn && run.Pr is null && Model.ReviewLink is null ? "primary" : "")" disabled="@run.ReviewerLocked">Open in Codex <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></button>
+                        <button name="command" value="open" id="open-codex" class="button @(!canReturn && !prFirst && !recoverFirst ? "primary" : "")" disabled="@run.ReviewerLocked">Open in Codex <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg></button>
                     }
                     @if (run.Stage != Stage.Closed && run.ContinuedIn is null)
                     {
                         @if (run.CodexDelivery && run.ReviewerLocked && run.Stage == Stage.Blocked && !run.Held && !run.NeedsInitialTurnCheck && Model.RunnerEnabled)
                         {
-                            <button name="command" value="check-reviewer" id="check-reviewer" class="button" disabled="@run.CheckReviewer">Check run</button>
+                            <button name="command" value="check-reviewer" id="check-reviewer" class="button primary" disabled="@run.CheckReviewer">Check run</button>
                         }
                         else if (run.UnconfirmedTurn && run.Thread.HasValue && (!run.CodexDelivery || run.Held))
                         {
@@ -90,11 +93,11 @@
                         }
                         else if (!run.CodexDelivery && run.ReviewerLocked && run.Stage == Stage.Blocked)
                         {
-                            <button name="command" value="check-reviewer" id="check-reviewer" class="button" disabled="@(run.CheckReviewer || run.Interruption == Interruption.Pending)">Check original reviewer</button>
+                            <button name="command" value="check-reviewer" id="check-reviewer" class="button primary" disabled="@(run.CheckReviewer || run.Interruption == Interruption.Pending)">Check original reviewer</button>
                         }
                         else if (run.Intent is not null && (run.Held || run.Stage == Stage.Blocked))
                         {
-                            <button name="command" value="check-update" class="button" id="check-update">Check story update</button>
+                            <button name="command" value="check-update" class="button primary" id="check-update">Check story update</button>
                         }
                         else if (run.CanRetryRejectedModel && Model.RunnerEnabled)
                         {
@@ -104,7 +107,7 @@
                         {
                             @if (Model.RunnerEnabled)
                             {
-                                <button name="command" value="resume" class="button primary" id="resume" disabled="@(run.Interruption == Interruption.Pending || run.ActiveTurn != null)">@(run.CanCheckPrFeedback ? "Have Studio Flow check PR feedback" : "Resume ticket")</button>
+                                <button name="command" value="resume" class="button @(prFirst ? "" : "primary")" id="resume" disabled="@(run.Interruption == Interruption.Pending || run.ActiveTurn != null)">@(run.CanCheckPrFeedback ? "Have Studio Flow check PR feedback" : "Resume ticket")</button>
                             }
                         }
                         else if (!canReturn && (!run.CodexDelivery || run.InFlight && !run.Held || !run.ReviewerLocked && !run.UnconfirmedTurn))
@@ -145,7 +148,7 @@
                             <div class="row wrap">
                                 @if (canTakeOver && !run.CodexDelivery)
                                 {
-                                    <button form="ticket-actions" name="command" value="takeover" id="take-over" class="button primary">@(run.ReviewerLocked ? "Hold for takeover" : "Take over in Codex")</button>
+                                    <button form="ticket-actions" name="command" value="takeover" id="take-over" class="button">@(run.ReviewerLocked ? "Hold for takeover" : "Take over in Codex")</button>
                                 }
                                 @if (canPause)
                                 {
