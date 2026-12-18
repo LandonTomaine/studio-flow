@@ -1,6 +1,6 @@
 # Runner and recovery
 
-Use [Work in Codex](working/delivery.md#interactive-delivery) for supervised delivery. It works with the runner off. Queueing authorizes scoped work and one linked PR. All team and native approvals still apply.
+[Work in Codex](working/delivery.md#interactive-delivery) works with the runner on or off. Before queueing, check [which actions it authorizes](working/codex-delivery.md#scope-and-permissions).
 
 ## User defaults
 
@@ -22,14 +22,14 @@ For overlapping areas use one project tag such as `studio:library`. Set `scope.r
 
 ## New runs
 
-Codex follows the [team workflow](working/codex-delivery.md). Studio Flow shows the reported result. **Open PR** can remain available when work is blocked.
+The runner selects the [built-in instructions](working/codex-delivery.md) for this turn. Codex reads the [team workflow](working/workflow.md) from the code repo. Studio Flow shows the reported result. **Open PR** can remain available when work is blocked.
 
 | State | Action |
 | --- | --- |
 | Waiting to open PR | Review the request in Codex before resuming. |
 | Waiting for review or checks | Inspect the PR. When there is a result, choose **Have Studio Flow check PR feedback**. |
 | Blocked | Resolve the reported permission, environment or delivery issue. Confirm what already happened before **Resume ticket**. |
-| Handoff complete | Verify the evidence for the current revision. Your team moves the ticket to Validate and decides on merging. |
+| Codex reported ready | Check the [PR and handoff evidence](working/delivery.md#pull-request-handoff). A reported result alone does not complete the Feature. |
 
 ## Desktop handback
 
