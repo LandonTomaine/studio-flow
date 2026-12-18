@@ -20,6 +20,8 @@ public sealed record Publication(string Revision, string? Previous, Guid? Dispat
 public sealed record ReviewTarget(string Remote, string Branch, string Base, int Story, int Number,
     string? Revision, DeliveryPlan? Plan, Guid? RunId = null)
 {
+    public bool CurrentDemo { get; init; }
+
     public static ReviewTarget From(Run run) => new(run.Remote, run.Branch, run.Base, run.Story,
         run.Pr?.Number ?? throw new FlowException("PR not recorded."), run.Pr.Revision, run.Policy?.Plan, run.Id);
 }

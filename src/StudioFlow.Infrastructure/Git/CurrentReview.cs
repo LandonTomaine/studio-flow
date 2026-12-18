@@ -27,7 +27,34 @@ public sealed partial class DeliveryRepository
         var builds = new List<BuildCheck>();
         foreach (var definition in target.Plan!.Definitions())
             builds.Add(await new PipelineChecks(api).Read(scope, pr, revision, since, definition, ct));
-        return new(true, comments, revision, new(revision, linked, approved, Demo(pr.Text("description"), revision), [.. builds]));
+        var description = pr.Text("description");
+        var demo = target.CurrentDemo ? DemoLink(description) : Demo(description, revision);
+        return new(true, comments, revision, new(revision, linked, approved, demo, [.. builds]));
+    }
+
+    // Current delivery pins the tested head separately. Only the designated Demo link is evidence.
+    private static string? DemoLink(string? description)
+    {
+        string? link = null;
+        bool section = false;
+        foreach (var line in (description ?? "").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.StartsWith('#'))
+            {
+                section = line.TrimStart('#').Trim().Equals("Demo", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+            string value;
+            if (line.StartsWith("Demo:", StringComparison.OrdinalIgnoreCase)) value = line[5..].Trim();
+            else if (section || line.StartsWith("[Demo](", StringComparison.OrdinalIgnoreCase)) value = line;
+            else continue;
+            if (value.StartsWith('[') && value.EndsWith(')') && value.IndexOf("](", StringComparison.Ordinal) is > 1 and var start)
+                value = value[(start + 2)..^1];
+            if (link is not null || !PrChecks.ValidLink(value) || VisibleActivity.Private(value) || value.Contains("](", StringComparison.Ordinal))
+                return null;
+            link = value;
+        }
+        return link;
     }
 
     private static string? Demo(string? description, string revision)

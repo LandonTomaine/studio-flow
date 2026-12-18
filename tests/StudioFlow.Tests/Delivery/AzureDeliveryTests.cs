@@ -47,6 +47,13 @@ public sealed class AzureDeliveryTests
 
     [Theory]
     [InlineData("ok", true, CheckState.Passed)]
+    [InlineData("current-heading", true, CheckState.Passed)]
+    [InlineData("current-markdown", true, CheckState.Passed)]
+    [InlineData("current-label", true, CheckState.Passed)]
+    [InlineData("current-ambiguous", false, CheckState.Passed)]
+    [InlineData("current-secret", false, CheckState.Passed)]
+    [InlineData("current-unrelated", false, CheckState.Passed)]
+    [InlineData("legacy-demo-only", false, CheckState.Passed)]
     [InlineData("vote-on-previous-push", false, CheckState.Passed)]
     [InlineData("required-missing", false, CheckState.Passed)]
     [InlineData("author-only", false, CheckState.Passed)]
@@ -100,7 +107,16 @@ public sealed class AzureDeliveryTests
             isDraft = false,
             mergeStatus = "succeeded",
             title = "Demo",
-            description = $"Example\nEvidence {evidence} {url}"
+            description = scenario switch
+            {
+                "current-heading" => $"## Demo\n\n[Search results]({url})\n\n## Notes\nOther material",
+                "current-markdown" or "legacy-demo-only" => $"[Demo]({url})",
+                "current-label" => $"Demo: {url}",
+                "current-ambiguous" => $"## Demo\n{url}\nhttps://example.net/other",
+                "current-secret" => $"## Demo\n{url}?sig=secret",
+                "current-unrelated" => $"## What changed\n{url}",
+                _ => $"Example\nEvidence {evidence} {url}"
+            }
         };
         static object Property(string value) => new Dictionary<string, string> { ["$value"] = value };
         var vote = new
@@ -186,7 +202,8 @@ public sealed class AzureDeliveryTests
             Assert.Empty(transport.Patches);
             return;
         }
-        var page = await repo.Review(Pilot.Work, ReviewTarget.From(run), default);
+        var target = ReviewTarget.From(run) with { CurrentDemo = scenario.StartsWith("current-", StringComparison.Ordinal) };
+        var page = await repo.Review(Pilot.Work, target, default);
         var checks = Assert.IsType<PrChecks>(page.Checks);
         Assert.Equal(done, checks.Complete(run.Policy!.Plan));
         Assert.Equal(state, Assert.Single(checks.Builds).State);
