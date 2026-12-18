@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
 using StudioFlow.Application.Boards;
 using StudioFlow.Application.Boards.CheckPosition;
 using StudioFlow.Application.Features;
@@ -51,6 +54,14 @@ internal static class StorySelection
 {
     internal const string RefinementNeeded = "Review this ticket and its repo in Feature refinement before starting.";
 
-    internal static string? MissingCriteria(Ticket ticket) => string.IsNullOrWhiteSpace(ticket.Criteria)
-        ? $"Add acceptance criteria to this {ticket.Label} in Azure DevOps before starting." : null;
+    private static readonly Regex Markup = new("""<!--.*?-->|</?[a-zA-Z](?:[^<>"']|"[^"]*"|'[^']*')*>""",
+        RegexOptions.Singleline | RegexOptions.NonBacktracking);
+
+    internal static string? MissingCriteria(Ticket ticket)
+    {
+        // Azure's rich-text editor leaves wrappers and nonbreaking spaces after clearing a field.
+        var text = WebUtility.HtmlDecode(Markup.Replace(ticket.Criteria ?? "", ""));
+        return text.Any(c => !char.IsWhiteSpace(c) && char.GetUnicodeCategory(c) is not (UnicodeCategory.Format or UnicodeCategory.Control))
+            ? null : $"Add acceptance criteria to this {ticket.Label} in Azure DevOps before starting.";
+    }
 }

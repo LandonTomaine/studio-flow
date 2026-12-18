@@ -10,6 +10,40 @@ namespace StudioFlow.Tests.Delivery;
 
 public sealed class QueuePreviewTests
 {
+    [Theory]
+    [InlineData("<p><br></p>")]
+    [InlineData("<div class='note'>&nbsp; &#160; &#8203;</div>")]
+    [InlineData("<!-- draft only --><p><span title='a > b'></span></p>")]
+    public async Task Standalone_ShouldRejectBothActions_WhenCriteriaRenderEmpty(string criteria)
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        var ticket = f.Pilot.Story = f.Pilot.Story with { Parent = null, Criteria = criteria };
+        var preview = new WorkItemQueuePreview(f.Project, new ProjectMembership([f.Project], f.Pilot), f.Pilot);
+        var board = new BoardView(await f.Pilot.Read(Pilot.Scope, default));
+
+        var draft = await Assert.ThrowsAsync<FlowException>(() => f.Interactive.Handle(f.Project, null, 11, ticket.Rev, "app", default));
+        var queue = await Assert.ThrowsAsync<FlowException>(() => f.Queue.Handle(f.Project, null, 11, "app", default, ticket.Rev));
+
+        Assert.Contains("acceptance criteria", draft.Message);
+        Assert.Equal(draft.Message, queue.Message);
+        Assert.Equal(queue.Message, preview.Reason(ticket, board, board, f.GetUtcNow()));
+        Assert.Empty(f.Runs.List());
+    }
+
+    [Theory]
+    [InlineData("<p>Results take &lt; 2 seconds.</p>")]
+    [InlineData("When x < 3, show 0.")]
+    public async Task Standalone_ShouldAllowBothActions_WhenCriteriaContainText(string criteria)
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        f.Pilot.Story = f.Pilot.Story with { Parent = null, Criteria = criteria };
+
+        var draft = await f.Interactive.Handle(f.Project, null, 11, 1, "app", default);
+        var queue = await f.Queue.Handle(f.Project, null, 11, "app", default, 1);
+
+        Assert.Equal((11, 11), (draft.Draft!.Story, queue.Story));
+    }
+
     [Fact]
     public async Task QueuePreview_ShouldAgreeWithQueue_WhenReviewedScopeChanges()
     {

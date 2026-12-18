@@ -1432,6 +1432,13 @@ async function checkStandaloneQueue() {
   host.stdin.write('runner-allow-queue\n');
   await page.locator('[data-runner="Paused"]').waitFor();
   await expectSavedQueue(18);
+  await setFlag('empty-criteria', true);
+  await useControl('#sync-now');
+  assert.equal(await page.locator('#work-18, #queue-18').count(), 0);
+  assert.match(await page.locator('#reason-18').innerText(), /acceptance criteria/);
+  await setFlag('empty-criteria', false);
+  await useControl('#sync-now');
+  await expectSavedQueue(18);
   const current = await queueSubmission(18);
   for (const changes of [
     { choiceSource: '' },

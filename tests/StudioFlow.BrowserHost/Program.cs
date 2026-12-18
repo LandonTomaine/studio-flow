@@ -266,7 +266,7 @@ internal sealed class BrowserBoard(Pilot pilot, string root, Pilot delivery, Tic
     private bool Has(string flag) => File.Exists(Path.Join(root, flag));
     private Ticket CurrentStory => Has("rework") ? pilot.Story with { Column = "Sign Off", Rev = 2 } : pilot.Story;
     private Ticket Standalone => new(18, 1, "User Story", "Show the author", "Active", "Build", "proof", "sprint",
-        null, [], [], [], "Show the author below each title.")
+        null, [], [], [], Has("empty-criteria") ? "<p><br></p>" : "Show the author below each title.")
     { Tags = Has("unassigned") ? null : "studio:pilot" };
     private static Ticket Bug => new(17, 1, "Bug", "Price disappears on small screens", "Committed", "Build",
         "proof", "sprint", null, [], [], [], "The price stays visible at 375 px.")
