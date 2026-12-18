@@ -75,6 +75,7 @@ public sealed class CodexModels : ICodexModels
     {
         if (run.CodexDelivery && run.Policy?.Scope.Tenant is Guid tenant && tenant != Guid.Empty)
             input += $"\nAzure DevOps session (PowerShell, keep in memory)\n$session = az {string.Join(' ', AzureCli.TokenArguments(tenant))} | ConvertFrom-Json";
+        if (run.CodexDelivery) input += DemoCommand(run);
         var args = new Dictionary<string, object>
         {
             ["threadId"] = run.Thread ?? throw new FlowException("No saved Codex thread."),
@@ -84,6 +85,22 @@ public sealed class CodexModels : ICodexModels
         if (run.Settings?.Model is string model) args["model"] = model;
         if (run.Settings?.Effort is string effort) args["effort"] = effort;
         return args;
+    }
+
+    private static string DemoCommand(Run run)
+    {
+        const string fallback = "\nDemo helper unavailable. Use the team's direct path.";
+        try
+        {
+            if (BootstrapChat.FindCheckout() is not { } root || BootstrapChat.Helper(root) is not { } cli) return fallback;
+            var host = BootstrapChat.Host(root);
+            if (!File.Exists(cli) || !File.Exists(host) || host.Any(char.IsControl) || cli.Any(char.IsControl)) return fallback;
+            static string Quote(string value) => $"'{value.Replace("'", "''")}'";
+            return $"\nOptional demo command (replace the relative file)\n& {Quote(host)} {Quote(cli)} " +
+                $"publish-demo {Quote(run.Project)} {run.Feature?.ToString() ?? "-"} {run.Story} 'demo.html'";
+        }
+        catch (Exception e) when (e is FlowException or IOException or UnauthorizedAccessException or ArgumentException)
+        { return fallback; }
     }
 }
 

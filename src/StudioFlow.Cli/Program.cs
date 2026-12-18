@@ -80,6 +80,11 @@ static async Task<object> Execute(string[] a, Studio app, CancellationToken ct)
         };
     }
     if (a is ["ready", _, var target]) return await app.Readiness.Handle(project, target, ct);
+    if (a is ["publish-demo", _, var feature, var workItem, var file] &&
+        (feature == "-" || int.TryParse(feature, out var parentId) && parentId > 0) &&
+        int.TryParse(workItem, out var numberId) && numberId > 0)
+        return await app.PublishDemo.Handle(project, feature == "-" ? null : int.Parse(feature), numberId,
+            Environment.CurrentDirectory, file, ct);
     if (a is ["position", _, "-", var standalone] && int.TryParse(standalone, out var standaloneId) && standaloneId > 0)
     {
         var check = await app.Position.Handle(project, null, standaloneId, ct);
@@ -162,6 +167,7 @@ static string Help() => """
       status KEY FEATURE
       activity KEY FEATURE "short summary"
       position KEY FEATURE STORY
+      publish-demo KEY FEATURE STORY FILE    Optional. Use - for no Feature and a relative demo path. Prints the verified ticket download.
       check-delivery KEY FEATURE STORY PR COMMIT "FAST COMMAND" ["FULL COMMAND"]    Run from the ticket checkout.
       approve KEY FEATURE THROUGH "human decision reference" [covers=1.1,1.2] [story:ID=TARGET ...] [case:KEY=HASH ...]
       prepare KEY FEATURE [CASE_KEY=PUBLISHED_ID ...]

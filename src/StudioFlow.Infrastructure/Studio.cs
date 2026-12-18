@@ -6,6 +6,7 @@ using StudioFlow.Application.Delivery.ConfigureQueue;
 using StudioFlow.Application.Delivery.ControlRun;
 using StudioFlow.Application.Delivery.ControlRunner;
 using StudioFlow.Application.Delivery.DriveRun;
+using StudioFlow.Application.Delivery.PublishDemo;
 using StudioFlow.Application.Delivery.PublishStory;
 using StudioFlow.Application.Delivery.QueueStory;
 using StudioFlow.Application.Delivery.ShowDelivery;
@@ -55,6 +56,7 @@ public sealed class Studio : IDisposable
     public RunFiles Runs { get; }
     public QueueStory Queue { get; }
     public PublishStory Publish { get; }
+    public PublishDemo PublishDemo { get; }
     public WorkInCodex Interactive { get; }
     public string? ProductFolder { get; } = BootstrapChat.FindCheckout();
     public ConfigureQueue QueueDefaults { get; }
@@ -85,6 +87,7 @@ public sealed class Studio : IDisposable
         Board = new(board, clock);
         SetupStory = new(Projects, Board, clock);
         Position = new(board, clock, Projects, Features);
+        PublishDemo = new(Position, teamBoard is null ? new DemoAttachments(queries, Files) : board as IDemoAttachments);
         Feature = new(Features);
         Runs = new(Files);
         Runner = new(Runs, runnerStart ?? (teamBoard is null ? new LocalRunnerStart(Files) : null), clock);

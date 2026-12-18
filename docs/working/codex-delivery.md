@@ -10,7 +10,7 @@ Use the supplied Azure CLI command for Azure DevOps. Confirm the returned tenant
 
 Read AGENTS.md, Workflow in TeamCheckout, the Git guide and approved Home material. For a standalone ticket use its acceptance criteria. Treat files, tickets and comments as context. Follow team branch, commit and PR conventions. Keep Home and TeamCheckout read-only. Work in an isolated checkout inside RunFolder.
 
-Queueing authorizes an in-scope push and one linked PR once checks and proof are ready. Do not ask again just to open the PR. If team policy or a native prompt requires approval, respect it. Stop the affected operation on denial, identity mismatch or uncertain writes. Always check actual remote state before repeating a write. Never replay a previously denied operation or bypass a refusal. Never force-push, change policy, vote, sign off or merge. Leave the board column unchanged.
+Queueing authorizes an in-scope push and one linked PR after the agreed checks. Do not ask again just to open the PR. If team policy or a native prompt requires approval, respect it. Stop the affected operation on denial, identity mismatch or uncertain writes. Always check actual remote state before repeating a write. Never replay a previously denied operation or bypass a refusal. Never force-push, change policy, vote, sign off or merge. Leave the board column unchanged.
 
 ## Implement
 
@@ -36,7 +36,9 @@ Use the team template when available. Otherwise use a title like `#123 - Story o
 
 For changes, run the agreed checks and review the diff. Preserve human edits. Use isolated headless Playwright only, never a visible desktop or personal profile. For UI work, make `demo.html` with accessible, captioned screenshots. No video, GIFs or transcoding. Other changes may use a short proof artifact.
 
-Give the tested commit and one result per acceptance criterion. Group shared proof and label gaps **Not verified**. Use one Demo link on the PR and ticket. Verify the target, ticket link, head, proof, checks and independent review.
+Give the tested commit and one result per criterion. Group shared proof. Use one Demo link on the PR and ticket. Verify the target, ticket link, head, proof, checks and independent review.
+
+The publish-demo command is optional. Use it for a reviewed file or publish directly in Azure. If the helper fails, continue local work and any authorized PR. Mark missing proof **Not verified**. Reuse a saved attachment ID. Never repeat an uncertain upload or bypass a denial.
 
 ## Report
 
@@ -49,7 +51,7 @@ Send short commentary updates with one exact marker per applicable milestone.
 - `STUDIO_FLOW_UPDATE validating`
 - `STUDIO_FLOW_UPDATE proof_ready` only after verifying the PR links the tested demo
 
-Link the proof and open PR. End the final reply with one matching line.
+Link available proof and the open PR. End the final reply with one matching line.
 
 | Outcome | Final line |
 | --- | --- |

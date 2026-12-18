@@ -39,21 +39,27 @@ public sealed class AzureQueries(HttpClient client, IEntraAccess access)
         var bytes = await Read(scope, url, body, ct, complete: complete);
         try
         {
-            using var document = JsonDocument.Parse(bytes);
+            using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = body is not byte[] });
             return document.RootElement.Clone();
         }
+        catch (JsonException) when (body is byte[]) { throw new FlowException("Azure returned an invalid upload response."); }
         catch (JsonException) { throw new FlowException("Azure DevOps returned an unexpected response. Check the organization and sign-in."); }
     }
 
     public async Task<string> Attachment(Scope scope, string url, CancellationToken ct)
     {
+        var bytes = await AttachmentBytes(scope, url, ct);
+        if (bytes.Length > 2_000_000) throw new FlowException("The linked document exceeds the preview limit.");
+        return System.Text.Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
+    }
+
+    internal Task<byte[]> AttachmentBytes(Scope scope, string url, CancellationToken ct)
+    {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
             || !uri.AbsolutePath.Contains("/_apis/wit/attachments/", StringComparison.OrdinalIgnoreCase)
             || !Guid.TryParse(uri.Segments.Last(), out _))
-            throw new FlowException("Expected an Azure DevOps Feature attachment.");
-        var bytes = await Read(scope, url, null, ct);
-        if (bytes.Length > 2_000_000) throw new FlowException("The linked document exceeds the preview limit.");
-        return System.Text.Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
+            throw new FlowException("Expected an Azure DevOps attachment.");
+        return Read(scope, url, null, ct);
     }
 
     internal async Task PatchStory(Scope scope, int id, object[] operations, CancellationToken ct) =>
@@ -66,7 +72,9 @@ public sealed class AzureQueries(HttpClient client, IEntraAccess access)
             || !Uri.UnescapeDataString(uri.Segments[1].TrimEnd('/')).Equals(scope.Organization, StringComparison.OrdinalIgnoreCase))
             throw new FlowException("Only the configured Azure DevOps Services organization can receive this request.");
         using var request = new HttpRequestMessage(patch ? HttpMethod.Patch : body is null ? HttpMethod.Get : HttpMethod.Post, uri);
-        if (body is not null) request.Content = JsonContent.Create(body,
+        if (body is byte[] bytes)
+            request.Content = new ByteArrayContent(bytes) { Headers = { ContentType = new MediaTypeHeaderValue("application/octet-stream") } };
+        else if (body is not null) request.Content = JsonContent.Create(body,
             patch ? new MediaTypeHeaderValue("application/json-patch+json") : null);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await access.Get(scope.Tenant, ct));
         request.Headers.Add("X-TFS-FedAuthRedirect", "Suppress");
@@ -94,8 +102,8 @@ public sealed class AzureQueries(HttpClient client, IEntraAccess access)
             return await response.Content.ReadAsByteArrayAsync(ct);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        { throw new FlowException("Azure DevOps timed out. Check the connection and retry."); }
-        catch (HttpRequestException) { throw new FlowException("Azure DevOps could not be reached. Check the network and retry."); }
+        { throw new FlowException("Azure DevOps timed out. Check the connection."); }
+        catch (HttpRequestException) { throw new FlowException("Azure DevOps could not be reached. Check the network."); }
     }
 }
 

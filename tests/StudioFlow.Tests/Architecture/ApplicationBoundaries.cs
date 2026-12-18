@@ -92,6 +92,7 @@ internal static class ApplicationBoundaries
         ("StudioFlow.Application.Delivery.IConversations", "Create") or
         ("StudioFlow.Application.Delivery.IConversation", "Drive" or "Connect" or "SetReviewer" or "Interrupt") => ["DriveRun"],
         ("StudioFlow.Application.Delivery.PublishStory.IStoryPublisher", "Publish") => ["PublishStory"],
+        ("StudioFlow.Application.Delivery.PublishDemo.IDemoAttachments", "Attach") => ["PublishDemo"],
         ("StudioFlow.Application.Delivery.StoryHandoff.IStoryUpdates", "ToValidate" or "Comment") => ["StoryHandoff"],
         _ => null
     };
@@ -131,6 +132,7 @@ public sealed class SliceTests
     [InlineData("sessions.Create()", "DriveRun")]
     [InlineData("conversation.Drive(run, string.Empty, null!, null!, default)", "DriveRun")]
     [InlineData("publisher.Publish(null!, run, string.Empty, null!, default)", "PublishStory")]
+    [InlineData("demos.Attach(null!, null!, string.Empty, string.Empty, default)", "PublishDemo")]
     [InlineData("updates.ToValidate(null!, null!, default)", "StoryHandoff")]
     [InlineData("features.SavePending(null!, null!)", "RecordApproval or PrepareCheckpoint")]
     [InlineData("features.Prepare(null!, null!)", "PrepareCheckpoint")]
@@ -143,11 +145,12 @@ public sealed class SliceTests
         var source = $$"""
             using StudioFlow.Application.Delivery;
             using StudioFlow.Application.Delivery.PublishStory;
+            using StudioFlow.Application.Delivery.PublishDemo;
             using StudioFlow.Application.Delivery.StoryHandoff;
             using StudioFlow.Application.Delivery.ControlRunner;
             using Files = StudioFlow.Application.Features.IFeatureFiles;
             class Preview(IRuns runs, IConversations sessions, IConversation conversation, IStoryPublisher publisher, IStoryUpdates updates,
-                Files features, IRunnerFiles runner)
+                Files features, IRunnerFiles runner, IDemoAttachments demos)
             {
                 void Show(Run run) => {{action}};
             }

@@ -15,6 +15,8 @@ Web, CLI and Runner share one data folder. Use `STUDIOFLOW_DATA` or the Windows 
 
 [RunFiles](../../src/StudioFlow.Infrastructure/Storage/RunFiles.cs) saves the ticket, repo, status, settings, thread identifier and a bounded activity feed. The feed can include public updates, reasoning summaries supplied by Codex, command labels and limited output. Keep it private. Full chat history stays in Codex.
 
+The optional `publish-demo` command keeps upload receipts under `demos/` in local data. Keep them during recovery so the same file can reuse its Azure attachment ID.
+
 [ReportedPullRequest](../../src/StudioFlow.Infrastructure/Storage/ReportedPullRequest.cs) reads a local receipt and builds an Azure link scoped to the run and repo. Check actual review and build results on the PR.
 
 ## What survives a restart

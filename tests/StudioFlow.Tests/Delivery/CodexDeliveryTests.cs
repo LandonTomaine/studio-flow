@@ -108,6 +108,10 @@ public sealed class CodexDeliveryTests
             Assert.Contains("Leave the board column unchanged", prompt);
             Assert.Contains("delivery-receipt.json", prompt);
             Assert.Contains("STUDIO_FLOW_UPDATE proof_ready", prompt);
+            Assert.Contains("publish-demo command is optional", prompt);
+            Assert.Contains("continue local work and any authorized PR", prompt);
+            Assert.Contains("Never repeat an uncertain upload", prompt);
+            Assert.Contains("Mark missing proof **Not verified**", prompt);
             Assert.Contains("STUDIO_FLOW_RESULT waiting_publish", prompt);
             Assert.Contains("STUDIO_FLOW_RESULT ready", prompt);
             Assert.Contains("independent review", prompt);
