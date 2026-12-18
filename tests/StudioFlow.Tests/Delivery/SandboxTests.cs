@@ -40,6 +40,31 @@ public sealed class SandboxTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Feedback_ShouldWarnAndRespectNativeDecisions_WhenReconnectReportsFullAccess(bool denied)
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        f.RunTest = (run, send) => send(new("Delivery report", "WaitingReview", f.Runs.Get(run.Id).ActiveTurn));
+        var ticket = await f.Add(new("alpha", "high", Reviewer.AutoReview));
+        await f.Driver.Handle(ticket.Id, default);
+        Assert.DoesNotContain(f.Runs.Get(ticket.Id).Activity, entry => entry.Kind == "Permission warning");
+        await f.Controls.Resume(f.Project, ticket.Id, default);
+        f.Sandbox = new { type = "dangerFullAccess" };
+        f.Denied = denied;
+
+        await f.Driver.Handle(ticket.Id, default);
+
+        var run = f.Runs.Get(ticket.Id);
+        var warning = Assert.Single(run.Activity, entry => entry.Kind == "Permission warning");
+        Assert.Contains("outside this checkout", warning.Text);
+        Assert.Equal((f.Original, 2, Reviewer.User, true), (run.Thread, f.Turns, f.CurrentReviewer, run.Review?.Restored));
+        Assert.Equal([Reviewer.AutoReview, Reviewer.AutoReview], f.TurnReviewers);
+        Assert.Equal((denied, !denied, 0), (run.PermissionStopped, run.CanCheckPrFeedback, run.NativeApprovals));
+        Assert.Null(DispatchPolicy.Next([run]));
+    }
+
+    [Theory]
     [InlineData("externalSandbox")]
     [InlineData("futureMode")]
     [InlineData(null)]

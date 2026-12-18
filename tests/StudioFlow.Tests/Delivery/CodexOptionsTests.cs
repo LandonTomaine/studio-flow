@@ -249,6 +249,8 @@ public sealed class CodexOptionsTests
 
     [Theory]
     [InlineData("ok")]
+    [InlineData("full")]
+    [InlineData("full-policy-change")]
     [InlineData("policy")]
     [InlineData("sandbox")]
     [InlineData("thread")]
@@ -260,10 +262,11 @@ public sealed class CodexOptionsTests
     {
         using var f = new RunnerFixture();
         var ticket = (await f.Add(Auto)) with { Thread = f.Original };
+        bool full = change is "full" or "full-policy-change";
         var prior = new ThreadInfo(f.Original, null, null, false, false,
-            Reviewer: Reviewer.User, Model: "beta", Effort: "persistent", Sandbox: FileSandbox.ReadOnly);
+            Reviewer: Reviewer.User, Model: "beta", Effort: "persistent", Sandbox: full ? FileSandbox.FullAccess : FileSandbox.ReadOnly);
         var policy = Json("on-request");
-        var sandbox = Json(new { type = "readOnly", networkAccess = false });
+        var sandbox = full ? Json(new { type = "dangerFullAccess" }) : Json(new { type = "readOnly", networkAccess = false });
         var data = Json(new
         {
             threadId = change == "thread" ? Guid.NewGuid() : f.Original,
@@ -273,16 +276,16 @@ public sealed class CodexOptionsTests
                 model = change == "model" ? "alpha" : "beta",
                 effort = change == "effort" ? "high" : "persistent",
                 cwd = change == "cwd" ? "other" : ticket.Worktree,
-                sandboxPolicy = new { type = "readOnly", networkAccess = change == "sandbox" },
-                approvalPolicy = change == "policy" ? "other" : "on-request"
+                sandboxPolicy = full ? sandbox : Json(new { type = "readOnly", networkAccess = change == "sandbox" }),
+                approvalPolicy = change switch { "policy" => "other", "full-policy-change" => "never", _ => "on-request" }
             }
         });
         ThreadInfo Read() => AppServer.VerifySettings(ticket, prior, data, policy, sandbox);
-        if (change == "ok")
+        if (change is "ok" or "full")
         {
             var verified = Read();
             Assert.Equal(Reviewer.AutoReview, verified.Reviewer);
-            Assert.Contains("read-only", verified.NativeControls);
+            Assert.Contains(full ? "full access" : "read-only", verified.NativeControls);
         }
         else Assert.Throws<FlowException>(Read);
     }
