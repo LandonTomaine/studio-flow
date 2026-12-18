@@ -69,7 +69,8 @@ export function watch(node, runner) {
       }
       const focus = document.activeElement;
       const sameStep = next.dataset.current === node.dataset.current;
-      for (const element of node.querySelectorAll('details[id], input[id], select[name="target"][id]')) {
+      const controls = 'details[id], input[id], select[name="target"][id], .ticket-scope-filter select[id]';
+      for (const element of node.querySelectorAll(controls)) {
         const replacement = next.querySelector('#' + CSS.escape(element.id));
         if (!replacement) continue;
         if (element.tagName === 'DETAILS' && sameStep) replacement.open = element.open;
@@ -77,7 +78,8 @@ export function watch(node, runner) {
           replacement.checked = element.checked;
         if (element.type === 'search') replacement.value = element.value;
         if (
-          element.name === 'target' &&
+          element.tagName === 'SELECT' &&
+          (element.name === 'target' || !element.selectedOptions[0]?.defaultSelected) &&
           [...replacement.options].some((o) => o.value === element.value && !o.disabled)
         )
           replacement.value = element.value;

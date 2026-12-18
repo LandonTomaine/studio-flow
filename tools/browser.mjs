@@ -1412,7 +1412,44 @@ async function checkManualWorkItems() {
   await useControl('#sync-now');
   console.log('Manual Work items passed for linked and standalone stories and Bugs with the runner off.');
 }
+async function checkPendingFilters() {
+  const tickets = origin + '/projects/pilot/tickets';
+  await setFlag('filter-options', true);
+  await page.goto(tickets);
+  await useControl('#sync-now');
+  const area = page.locator('#ticket-area');
+  const iteration = page.locator('#ticket-iteration');
+  const search = page.locator('#find-ticket');
+  const apply = page.getByRole('button', { name: 'Apply filters' });
+  const applied = page.url();
+  await area.selectOption('proof\\library');
+  await iteration.selectOption('next');
+  await search.fill('11');
+  await apply.focus();
+  const before = await apply.elementHandle();
+  const preferences = join(work, 'local', 'queue-defaults.json');
+  await replaceFixture(preferences, await readFile(preferences, 'utf8'));
+  await page.waitForFunction((old) => !old.isConnected, before);
+  assert.deepEqual(
+    [
+      await area.inputValue(),
+      await iteration.inputValue(),
+      await search.inputValue(),
+      await apply.evaluate((el) => el === document.activeElement),
+    ],
+    ['proof\\library', 'next', '11', true],
+  );
+  assert.equal(page.url(), applied);
+  await apply.press('Enter');
+  await page.waitForURL((url) => url.searchParams.get('iteration') === 'next');
+  assert.equal(new URL(page.url()).searchParams.get('area'), 'proof\\library');
+  await setFlag('filter-options', false);
+  await page.goto(tickets);
+  await useControl('#sync-now');
+}
+
 async function checkStandaloneQueue() {
+  await checkPendingFilters();
   await setFlag('standalone', true);
   await setFlag('unassigned', true);
   await page.goto(origin + '/projects/pilot/tickets');

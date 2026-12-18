@@ -292,7 +292,14 @@ internal sealed class BrowserBoard(Pilot pilot, string root, Pilot delivery, Tic
         Ticket[] stories = Has("standalone")
             ? [Standalone, Standalone with { Id = 19, Title = "Search by author", Column = "Refinement" }]
             : [];
-        return Task.FromResult(new Snapshot(Definition, Has("empty") ? [] : [pilot.Feature, CurrentStory, delivery.Story, .. bugs, other, .. stories],
+        var definition = Has("filter-options") ? Definition with
+        {
+            TeamAreas = ["proof", @"proof\library"],
+            TeamIterations = ["sprint", "next"],
+            Area = scope.Area,
+            Iteration = scope.Iteration == "@current" ? "sprint" : scope.Iteration
+        } : Definition;
+        return Task.FromResult(new Snapshot(definition, Has("empty") ? [] : [pilot.Feature, CurrentStory, delivery.Story, .. bugs, other, .. stories],
             DateTimeOffset.UtcNow));
     }
 
