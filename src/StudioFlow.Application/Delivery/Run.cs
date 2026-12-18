@@ -296,12 +296,10 @@ public sealed record ThreadInfo(Guid Id, string? LastTurn, string? Status, bool 
     bool ReviewerConfirmed = true, Reviewer Reviewer = Reviewer.Unknown, string? Model = null, string? Effort = null,
     FileSandbox Sandbox = FileSandbox.Unverified)
 {
-    public void RequireConstrainedSandbox()
+    public void RequireVerifiedSandbox()
     {
-        if (Sandbox is FileSandbox.ReadOnly or FileSandbox.WorkspaceWrite) return;
-        var reason = Sandbox == FileSandbox.FullAccess ? "Codex reported full filesystem access." :
-            "Studio Flow could not verify a constrained Codex filesystem sandbox for this checkout.";
-        throw new FlowException($"{reason} No turn started. Confirm read-only or workspace-write access before resuming, or take over in Codex.");
+        if (Sandbox is FileSandbox.ReadOnly or FileSandbox.WorkspaceWrite or FileSandbox.FullAccess) return;
+        throw new FlowException("Studio Flow could not verify the Codex filesystem sandbox. No turn started. Check Codex permissions before resuming, or take over in Codex.");
     }
 }
 

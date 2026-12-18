@@ -23,7 +23,9 @@ internal static class NativeSandbox
             "workspaceWrite" => FileSandbox.WorkspaceWrite,
             _ => FileSandbox.Unverified
         };
-        if (mode is FileSandbox.Unverified or FileSandbox.FullAccess) return mode;
+        if (mode == FileSandbox.Unverified) return mode;
+        if (mode == FileSandbox.FullAccess)
+            return sandbox.GetPropertyCount() == 1 ? mode : FileSandbox.Unverified;
         if (!CompatibleProfile(settings.Part("activePermissionProfile"), mode)) return FileSandbox.Unverified;
         foreach (var field in sandbox.EnumerateObject())
         {

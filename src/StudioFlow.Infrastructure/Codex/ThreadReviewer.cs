@@ -8,7 +8,7 @@ public sealed partial class AppServer
 {
     public async Task<ThreadInfo> SetReviewer(Run run, ThreadInfo current, CancellationToken ct)
     {
-        current.RequireConstrainedSandbox();
+        current.RequireVerifiedSandbox();
         if (executionThread != current || terminalRun == run.Id || run.Held || current.Busy || run.ActiveTurn is not null || run.Dispatch.HasValue ||
             run.Stage != Stage.Driving || run.Review is not { Restored: false } scope || scope.Dispatch == Guid.Empty ||
             scope.Thread != run.Thread || scope.Thread != current.Id || scope.Prior != current.Reviewer ||
@@ -56,7 +56,7 @@ public sealed partial class AppServer
         var verifiedSandbox = NativeSandbox.Read(settings, run.Worktree, notification: true);
         if (data.Text("threadId") != run.Thread?.ToString("D") || run.Thread != prior.Id ||
             actual == Reviewer.Unknown || actual != run.Settings?.Reviewer ||
-            verifiedSandbox is not (FileSandbox.ReadOnly or FileSandbox.WorkspaceWrite) || verifiedSandbox != prior.Sandbox ||
+            verifiedSandbox == FileSandbox.Unverified || verifiedSandbox != prior.Sandbox ||
             !string.Equals(settings.Text("cwd"), run.Worktree, OperatingSystem.IsWindows() ?
                 StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) ||
             policy.ValueKind is not (JsonValueKind.String or JsonValueKind.Object) || sandbox.ValueKind != JsonValueKind.Object ||

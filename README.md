@@ -27,7 +27,7 @@ Opening Projects needs no board account, Git or Node. For guided setup, use Code
 
 ## Work on a ticket
 
-Choose **Work in Codex** for a supervised [story or bug](docs/working/delivery.md#interactive-delivery). For larger changes, [plan a Feature](docs/working/feature.md) first. [Queueing](docs/runner.md) starts disabled. It requires an eligible ticket and a verified, constrained Codex sandbox. To reuse queue settings across projects on this computer, open [**More → User defaults**](docs/runner.md#user-defaults).
+Choose **Work in Codex** for a supervised [story or bug](docs/working/delivery.md#interactive-delivery). For larger changes, [plan a Feature](docs/working/feature.md) first. [Queueing](docs/runner.md) starts disabled. It requires an eligible ticket and a verified Codex access level. If you enable Full access in Codex, queued work can reach files outside the checkout. To reuse queue settings across projects on this computer, open [**More → User defaults**](docs/runner.md#user-defaults).
 
 GitHub hosts the source when shared there. Azure DevOps owns the work items, PRs and reviews. Your team's **Home Repo** shares the project map and approved checkpoints. **Save on this computer** keeps your registration local. See [storage and ownership](docs/architecture/storage.md).
 

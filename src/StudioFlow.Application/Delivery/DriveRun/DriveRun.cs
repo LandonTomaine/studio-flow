@@ -153,12 +153,12 @@ public sealed partial class DriveRun(IRuns runs, IProjects projects, AuthorizeSt
                 if (run.Held) return null;
             }
         }
-        info.RequireConstrainedSandbox();
+        info.RequireVerifiedSandbox();
         ModelChoice.Confirm(run, info);
         if (!scoped && run.Settings?.Reviewer is not null)
         {
             info = await ApplyTicketReviewer(run, info, session, ct);
-            info.RequireConstrainedSandbox();
+            info.RequireVerifiedSandbox();
             run = runs.Get(id);
             if (run.Held) return null;
         }
@@ -181,6 +181,9 @@ public sealed partial class DriveRun(IRuns runs, IProjects projects, AuthorizeSt
             Blocker = null,
             Message = null
         }).Note(Now, "Dispatch", $"Verified {ticket.Column} at story revision {ticket.Rev}."));
+        if (info.Sandbox == FileSandbox.FullAccess)
+            run = runs.Update(id, r => r.Held ? r : r.Note(Now, "Permission warning",
+                "Codex is using Full access. It can read or change files outside this checkout."));
         if (run.Held) return null;
         var commandStarts = new Dictionary<string, (string Command, string? Revision)>();
         var instructions = plan.Instructions(run, ticket);

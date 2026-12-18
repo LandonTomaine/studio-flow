@@ -8,7 +8,7 @@ Open **More → User defaults** or find **User defaults** in **Project settings*
 
 Studio Flow uses the access you’ve configured in Codex and grants no extra access. When Codex offers **Auto-review** and you have no saved reviewer, it’s preselected. Auto-review can deny a request. Manual command approvals require a runner terminal. The reviewer for commands is separate from the person reviewing your PR.
 
-Before every unattended turn Studio Flow requires [verified, restricted filesystem access](architecture/decisions/adr-006-queued-run-permissions.md). Full, missing or unsupported access blocks the turn. A read-only policy can prevent edits. Use supervised **Work in Codex** when needed. Never weaken protections to retry a ticket.
+Before each unattended turn Studio Flow checks [the access reported by Codex](architecture/decisions/adr-006-queued-run-permissions.md). Full access runs with a warning: Codex can read or change files outside the checkout. Missing or unsupported settings block the turn. Read-only access can prevent edits. Use **Work in Codex** when you want to supervise.
 
 ## Queue a ticket
 

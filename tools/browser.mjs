@@ -1816,10 +1816,7 @@ async function checkDefaultChoices() {
   await setFlag('no-auto', false);
   await page.reload();
   const access = await page.locator('#queue-defaults .queue-access').innerText();
-  assert.match(
-    access,
-    /same access.*Codex.*no extra access.*verified, restricted filesystem access.*can deny/s,
-  );
+  assert.match(access, /same access.*Codex.*no extra access.*Full access.*outside the checkout.*can deny/s);
   assert.match(await page.locator('#queue-defaults').innerText(), /across all projects on this computer/);
   await screenshot('settings');
   await field('model').selectOption('alpha');

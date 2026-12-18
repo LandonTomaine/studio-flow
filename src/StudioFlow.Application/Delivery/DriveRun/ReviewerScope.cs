@@ -56,7 +56,7 @@ public sealed partial class DriveRun
             throw new FlowException("Codex did not confirm the original human reviewer. No override was sent.");
         }
         VerifyIdle(run, info);
-        info.RequireConstrainedSandbox();
+        info.RequireVerifiedSandbox();
         runs.Update(run.Id, r =>
         {
             if (!CanSelect(r) || r.Stage != Stage.Queued || r.Thread != run.Thread || r.LastTurn != run.LastTurn)

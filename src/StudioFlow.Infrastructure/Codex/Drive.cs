@@ -40,7 +40,7 @@ public sealed partial class AppServer
         executionThread = null;
         if (confirmed is null || confirmed.Id != thread || !confirmed.ReviewerConfirmed || confirmed.Busy)
             throw new FlowException("Reconnect this idle Codex thread and verify its reviewer before starting a turn.");
-        confirmed.RequireConstrainedSandbox();
+        confirmed.RequireVerifiedSandbox();
         if (run.Purpose == Purpose.Publish)
             input += "\n" + PublicationCommand(run, AppContext.BaseDirectory);
         var response = await Request("turn/start", CodexModels.Turn(run, input), ct);

@@ -12,14 +12,14 @@
     var recent = run.Activity.Reverse().ToArray();
     var updates = recent.Select(a => a.Kind switch
     {
-        "Summary" or "Plan" or "Progress" or "Agent update" => a,
+        "Summary" or "Plan" or "Progress" or "Agent update" or "Permission warning" => a,
         "Queue" when a.Text.StartsWith("Manually queued", StringComparison.Ordinal) => a with { Text = "Added to the queue." },
         "Turn" => a with { Text = "Codex started work." },
         "Files" when a.Text == "Editing the assigned checkout." => a with { Text = "Codex is editing the code." },
         _ => null
     }).OfType<Activity>().ToArray();
     var commands = recent.Where(a => a.CommandKey is not null).ToArray();
-    var events = recent.Where(a => a.Kind is not ("Summary" or "Plan" or "Progress" or "Agent update" or "Command" or "Output" or "Command status")).ToArray();
+    var events = recent.Where(a => a.Kind is not ("Summary" or "Plan" or "Progress" or "Agent update" or "Permission warning" or "Command" or "Output" or "Command status")).ToArray();
 }
 <section class="run-log" aria-label="Codex activity" data-run-tabs>
     <div class="spread wrap activity-heading">

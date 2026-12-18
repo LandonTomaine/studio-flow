@@ -25,8 +25,21 @@ public sealed class SandboxTests
         Assert.Equal((fixture.Original, 1), (fixture.Runs.Get(queued.Id).Thread, fixture.Turns));
     }
 
+    [Fact]
+    public async Task Runner_ShouldWarnAndStartOneTurn_WhenCodexReportsFullAccess()
+    {
+        using var fixture = new RunnerFixture { CodexDelivery = true, Sandbox = new { type = "dangerFullAccess" } };
+        var queued = await fixture.Add();
+
+        await fixture.Driver.Handle(queued.Id, default);
+
+        var run = fixture.Runs.Get(queued.Id);
+        var warning = Assert.Single(run.Activity, entry => entry.Kind == "Permission warning");
+        Assert.Equal((fixture.Original, 1, "Codex is using Full access. It can read or change files outside this checkout."),
+            (run.Thread, fixture.Turns, warning.Text));
+    }
+
     [Theory]
-    [InlineData("dangerFullAccess")]
     [InlineData("externalSandbox")]
     [InlineData("futureMode")]
     [InlineData(null)]
@@ -59,6 +72,7 @@ public sealed class SandboxTests
     [InlineData("{\"type\":\"workspaceWrite\",\"writableRoots\":[\"..\"]}")]
     [InlineData("{\"type\":\"workspaceWrite\",\"networkAccess\":\"false\"}")]
     [InlineData("{\"type\":\"workspaceWrite\",\"unrestricted\":true}")]
+    [InlineData("{\"type\":\"dangerFullAccess\",\"writableRoots\":[]}")]
     public void Policy_ShouldRejectAmbiguousShapes_WhenReadingNativeSandbox(string json)
     {
         var cwd = Path.GetTempPath();
@@ -164,7 +178,7 @@ public sealed class SandboxTests
         Assert.True(fixture.Runs.Get(queued.Id).CanCheckPrFeedback);
         await fixture.Controls.Resume(fixture.Project, queued.Id, default);
         fixture.InitializeFailed = unavailable;
-        fixture.Sandbox = new { type = "dangerFullAccess" };
+        fixture.Sandbox = new { type = "externalSandbox" };
 
         await fixture.Driver.Handle(queued.Id, default);
 
@@ -197,7 +211,7 @@ public sealed class SandboxTests
     }
 
     [Fact]
-    public async Task Feedback_ShouldKeepNewCommentsPending_WhenTheLegacyThreadReturnsWithFullAccess()
+    public async Task Feedback_ShouldKeepNewCommentsPending_WhenTheLegacyThreadReturnsWithUnsupportedAccess()
     {
         using var fixture = new RunnerFixture();
         var queued = await fixture.ExistingV1();
@@ -205,7 +219,7 @@ public sealed class SandboxTests
         fixture.Page = new(true, [new("feedback", "Cover the empty state.")], fixture.Revision);
         fixture.Advance();
         await fixture.Watch.Poll(default);
-        fixture.Sandbox = new { type = "dangerFullAccess" };
+        fixture.Sandbox = new { type = "externalSandbox" };
 
         await fixture.Driver.Handle(queued.Id, default);
 
