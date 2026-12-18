@@ -45,6 +45,23 @@ public sealed class AzureDeliveryTests
 
     private static object Rows(params object[] value) => new { count = value.Length, value };
 
+    [Fact]
+    public async Task Read_ShouldIdentifyTheDeniedOperation_WhenTheScopedAccountLacksAccess()
+    {
+        var responses = new Responses(HttpStatusCode.Forbidden);
+        using var client = new HttpClient(responses);
+        var api = new AzureQueries(client, responses);
+        var url = Pilot.Scope.Url + "/_apis/wit/workitems/11?api-version=7.1";
+
+        var error = await Assert.ThrowsAsync<FlowException>(() => api.Get(Pilot.Scope, url, default));
+
+        Assert.True(error.Denied);
+        Assert.Contains("GET wit/workitems/11", error.Message);
+        Assert.Contains("403", error.Message);
+        Assert.DoesNotContain("sign in", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal([url], responses.Paths);
+    }
+
     [Theory]
     [InlineData("ok", true, CheckState.Passed)]
     [InlineData("current-heading", true, CheckState.Passed)]

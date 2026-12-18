@@ -1,6 +1,7 @@
 using System.Text.Json;
 using StudioFlow.Application.Delivery;
 using StudioFlow.Application.Projects;
+using StudioFlow.Infrastructure.Azure;
 
 namespace StudioFlow.Infrastructure.Codex;
 
@@ -72,6 +73,8 @@ public sealed class CodexModels : ICodexModels
 
     internal static Dictionary<string, object> Turn(Run run, string input)
     {
+        if (run.CodexDelivery && run.Policy?.Scope.Tenant is Guid tenant && tenant != Guid.Empty)
+            input += $"\nAzure DevOps session (PowerShell, keep in memory)\n$session = az {string.Join(' ', AzureCli.TokenArguments(tenant))} | ConvertFrom-Json";
         var args = new Dictionary<string, object>
         {
             ["threadId"] = run.Thread ?? throw new FlowException("No saved Codex thread."),

@@ -10,6 +10,8 @@ Choose **Work in Codex**, then **Open draft in Codex** or copy the text. Review 
 
 Use the [shared demo guidance](codex-delivery.md#demo-guidance) for the ticket's actual criteria and approved spec points. Explain any gaps.
 
+For Azure DevOps, use the registered tenant with Azure CLI's `--tenant` option. Keep the default subscription unchanged and tokens private. A failed read can wait while you continue approved local work with verified scope. Report the operation and ask for sign-in only if the scoped session is unavailable. Respect access denials.
+
 If the project opted in to the completion check, run `ticket-check KEY TARGET FEATURE STORY "EXACT FAST COMMAND"` in the same conversation with normal approvals. For a Bug, append `bug` after the command. Use `-` for a standalone ticket’s FEATURE. Check the clean committed checkout. Never set `CODEX_THREAD_ID`. Report a missing or failed result as a blocker. Start the final successful handoff with **Ready for review** only after the fast check passes.
 
 The trusted local hooks recognize the exact interactive invocation and that report. Stop checks the stored receipt and tracked files. It requests one correction for missing or stale proof, then ends the retry. It cannot police different wording, guarantee a hidden draft, or enforce outside edits. Full PR checks and branch policies still apply.

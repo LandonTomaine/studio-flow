@@ -19,6 +19,9 @@ public sealed class AzureCli(TimeProvider clock) : IEntraAccess
 
     public void Forget(Guid tenant) => cache.TryRemove(tenant, out _);
 
+    internal static string[] TokenArguments(Guid tenant) =>
+        ["account", "get-access-token", "--tenant", tenant.ToString(), "--resource", Resource, "--only-show-errors", "--output", "json"];
+
     public async Task<string> Get(Guid tenant, CancellationToken ct)
     {
         await gate.WaitAsync(ct);
@@ -31,8 +34,7 @@ public sealed class AzureCli(TimeProvider clock) : IEntraAccess
                 path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                     "Microsoft SDKs", "Azure", "CLI2", "wbin", "az.cmd");
             if (!File.Exists(path)) throw new FlowException("Azure CLI was not found. Install it or add az to PATH.");
-            string[] args = ["account", "get-access-token", "--tenant", tenant.ToString(), "--resource", Resource,
-                "--only-show-errors", "--output", "json"];
+            var args = TokenArguments(tenant);
             var result = OperatingSystem.IsWindows()
                 ? await Command.Run(Path.Combine(Environment.SystemDirectory, "cmd.exe"), ["/d", "/c", @".\az.cmd", .. args],
                     Path.GetDirectoryName(path), ct, 35)
@@ -46,14 +48,14 @@ public sealed class AzureCli(TimeProvider clock) : IEntraAccess
 
     internal static (string Token, DateTimeOffset Expires) ReadResult(CommandResult result, Guid tenant, DateTimeOffset now)
     {
-        const string help = "Check the project’s directory in Azure CLI and confirm you’re signed in there.";
+        const string help = "Azure CLI couldn't provide a valid session for the registered directory. Check access there. Sign in only if needed. Leave the default subscription unchanged.";
         try
         {
             if (result.Code != 0) throw new FlowException(help, denied: true);
             using var doc = JsonDocument.Parse(result.Output);
             var token = doc.RootElement;
             if (token.GetProperty("tenant").GetGuid() != tenant)
-                throw new FlowException("Azure returned a different directory. Confirm the project’s directory in Azure CLI before changing accounts.", denied: true);
+                throw new FlowException("Azure returned a different directory. Check the registered tenant and account. Leave CLI defaults unchanged.", denied: true);
             var value = token.GetProperty("accessToken").GetString();
             if (string.IsNullOrWhiteSpace(value)) throw new FlowException(help, denied: true);
             if (!token.TryGetProperty("expires_on", out var time) || !time.TryGetInt64(out var epoch) ||

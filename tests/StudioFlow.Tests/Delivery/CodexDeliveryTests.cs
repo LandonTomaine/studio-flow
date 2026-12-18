@@ -1,3 +1,4 @@
+using System.Text.Json;
 using StudioFlow.Application.Delivery;
 using StudioFlow.Application.Delivery.DriveRun;
 using StudioFlow.Infrastructure.Codex;
@@ -12,6 +13,36 @@ public sealed class CodexDeliveryTests
         var fixture = new RunnerFixture { CodexDelivery = true, SkipTest = true };
         fixture.RunTest = (run, send) => send(new("Delivery report", report.ToString(), fixture.Runs.Get(run.Id).ActiveTurn));
         return fixture;
+    }
+
+    [Fact]
+    public async Task Turn_ShouldUseTheRegisteredTenant_WhenTheCliDefaultDiffers()
+    {
+        using var f = Reporting(DeliveryReport.WaitingReview);
+        var ticket = await f.Add();
+        await f.Driver.Handle(ticket.Id, default);
+
+        var run = f.Runs.Get(ticket.Id);
+        var turn = CodexModels.Turn(run, f.LastAssignment);
+        var prompt = JsonSerializer.SerializeToElement(turn["input"])[0].GetProperty("text").GetString()!;
+        var command = Assert.Single(prompt.Split('\n'), line => line.Contains("az account get-access-token"));
+        Assert.Matches(@"^\$session = az account get-access-token --tenant [0-9a-f-]{36} --resource [0-9a-f-]{36} --only-show-errors --output json \| ConvertFrom-Json$", command);
+        var other = Guid.NewGuid();
+        var script = $$"""
+            function az {
+                $tenant = '{{other}}'
+                if ($args -contains '--tenant') { $tenant = $args[$args.IndexOf('--tenant') + 1] }
+                @{ tenant = $tenant; accessToken = 'fixture' } | ConvertTo-Json
+            }
+            {{command}}
+            $session.tenant
+            """;
+        var response = await StudioFlow.Infrastructure.Processes.Command.Run("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script], f.Folder, default);
+        Assert.Equal((0, f.Project.Map.Scope.Tenant.ToString()), (response.Code, response.Output.Trim()));
+        Assert.DoesNotContain("az account set", prompt);
+        Assert.Contains("continue approved local work", prompt);
+        Assert.Contains("only if the scoped session is unavailable", prompt);
+        Assert.Equal(["input", "summary", "threadId"], turn.Keys.Order());
     }
 
     [Fact]

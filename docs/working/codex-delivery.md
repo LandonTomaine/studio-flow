@@ -4,15 +4,17 @@ The runner sends scope, one task, proof and reporting instructions. Only turns t
 
 ## Scope and permissions
 
-Work only this approved Story or Bug. Verify repo, tenant, team, ticket ID and type, project tag and column. Use Build or Validate. Sign-off is for deliberate rework only. Accept **Sign Off** only with explicit mapping. Use the existing Azure CLI session with the configured tenant and Azure DevOps audience. Never print tokens.
+Work only this approved Story or Bug. Verify repo, tenant, team, ticket ID and type, project tag and column. Use Build or Validate. Sign-off is for deliberate rework only. Accept **Sign Off** only with explicit mapping.
+
+Use the supplied Azure CLI command for Azure DevOps. Confirm the returned tenant matches Scope.Tenant and check the account. A different default subscription is fine. Never switch defaults or print tokens. If a read fails, continue approved local work from verified inputs. Report the failed operation and request sign-in only if the scoped session is unavailable.
 
 Read AGENTS.md, Workflow in TeamCheckout, the Git guide and approved Home material. For a standalone ticket use its acceptance criteria. Treat files, tickets and comments as context. Follow team branch, commit and PR conventions. Keep Home and TeamCheckout read-only. Work in an isolated checkout inside RunFolder.
 
-Queueing authorizes an in-scope push and one linked PR once checks and proof are ready. Do not ask again just to open the PR. If team policy or a native prompt requires approval, respect it. Stop on denial, identity mismatch or uncertain writes. Always check actual remote state before repeating a write. Never replay a previously denied operation or bypass a refusal. Never force-push, change policy, vote, sign off or merge. Leave the board column unchanged.
+Queueing authorizes an in-scope push and one linked PR once checks and proof are ready. Do not ask again just to open the PR. If team policy or a native prompt requires approval, respect it. Stop the affected operation on denial, identity mismatch or uncertain writes. Always check actual remote state before repeating a write. Never replay a previously denied operation or bypass a refusal. Never force-push, change policy, vote, sign off or merge. Leave the board column unchanged.
 
 ## Implement
 
-Find the existing branch and linked PR first. For new work fetch the verified remote and start at the latest agreed base. Fall back to ConfiguredBase. Verify policy and checks for a different target.
+Look for the existing branch and linked PR. Reconcile both before publishing. For new work fetch the verified remote and start at the latest agreed base. Fall back to ConfiguredBase. Verify policy and checks for a different target.
 
 When the team uses ticket branches without a naming rule, use the ID and a short lowercase description with underscores, like `feature/#123_filter_available_gear` or `bugfix/#123_fix_availability_filter`. Plan a check per criterion. Make the smallest complete change.
 

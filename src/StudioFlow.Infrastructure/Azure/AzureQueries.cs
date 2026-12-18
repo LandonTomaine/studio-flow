@@ -77,7 +77,11 @@ public sealed class AzureQueries(HttpClient client, IEntraAccess access)
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.Redirect)
             {
                 access.Forget(scope.Tenant);
-                throw new FlowException($"Azure DevOps access denied ({(int)response.StatusCode}). Check the project’s directory in Azure CLI first. If it matches, check project access.", denied: true);
+                var operation = $"{request.Method} {uri.AbsolutePath.Split("/_apis/").Last()}";
+                var help = response.StatusCode == HttpStatusCode.Forbidden
+                    ? "Check permission for this operation in the registered directory."
+                    : "Check the scoped Azure CLI session for the registered directory.";
+                throw new FlowException($"Azure DevOps denied {operation} ({(int)response.StatusCode}). {help}", denied: true);
             }
             if (patch && response.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict or HttpStatusCode.BadRequest)
                 throw new FlowException("The story changed or the board rejected the update. Verify the live column and revision before resuming.", denied: true);
