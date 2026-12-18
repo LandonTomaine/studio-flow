@@ -1,5 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
+import { Linter } from 'eslint';
 
 const web = 'src/StudioFlow.Web';
 const assets = resolve(web, 'wwwroot');
@@ -41,18 +42,24 @@ for (const root of [join(web, 'Pages'), assets]) {
       );
     }
     if (name.endsWith('.cshtml')) {
+      // Keep offsets into the original file so a real violation still points at its line.
+      const markup = contents.replace(/@\*[\s\S]*?\*@|<!--[\s\S]*?-->/g, (text) => ' '.repeat(text.length));
       const inline =
-        /<[a-z][^>]*\s(?:style|on\w+)\s*=|<style\b|<script\b(?![^>]*\bsrc\s*=)|<script\b[^>]*>\s*[^<\s]/i;
+        /<[a-z][^>]*\s(?:style|on\w+)\s*=|<style\b|<script\b(?![^>]*\ssrc\s*=)|<script\b[^>]*>\s*(?!<\/script\s*>)\S/i;
       report(
         'SFUI002',
-        inline.exec(contents),
+        inline.exec(markup),
         'Keep Razor free of inline behavior and styles',
         'Move handlers to an ES module and styling to a class',
         'src/StudioFlow.Web/Pages/Shared/_Layout.cshtml',
       );
     }
     if (name.endsWith('.js')) {
+      const linter = new Linter();
+      linter.verify(contents, {});
+      const comments = linter.getSourceCode()?.getAllComments() ?? [];
       for (const match of contents.matchAll(/(?:from\s+|import\s*\(?\s*)["']([^"']+)["']/g)) {
+        if (comments.some(({ start, end }) => start <= match.index && match.index < end)) continue;
         const route = relative(assets, resolve(file, '..', match[1]));
         if (!match[1].startsWith('.') || route === '..' || route.startsWith('..' + sep))
           report(
