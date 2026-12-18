@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { testAssemblies, testCount } from './test-receipts.mjs';
 
 test('the SDK supplies every Release test assembly, even with a nonstandard name or imported test flag', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'studio-flow-discovery-'));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'studio-flow-discovery-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const write = (file, content) => writeFileSync(join(dir, file), content);
   write(
