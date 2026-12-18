@@ -142,6 +142,25 @@ public sealed partial class DriveRun
             return false;
         }
 
+        void RequireSameTurn(Run current)
+        {
+            if (current.Thread != thread || current.ActiveTurn != turn || current.Dispatch != dispatch ||
+                current.Review != scope || current.Hold != run.Hold)
+            {
+                throw new FlowException("The Codex run changed during recovery.");
+            }
+        }
+
+        // A restart during the probe must resume verification only, even if the display text changes.
+        if (!run.CheckReviewer)
+        {
+            run = runs.Update(run.Id, current =>
+            {
+                RequireSameTurn(current);
+                return current with { Stage = Stage.Blocked, CheckReviewer = true };
+            });
+        }
+
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(8));
         try
@@ -156,12 +175,7 @@ public sealed partial class DriveRun
 
             runs.Update(run.Id, current =>
             {
-                if (current.Thread != thread || current.ActiveTurn != turn || current.Dispatch != dispatch ||
-                    current.Review != scope || current.Hold != run.Hold)
-                {
-                    throw new FlowException("The Codex run changed during recovery.");
-                }
-
+                RequireSameTurn(current);
                 return (current with { ActiveTurn = null, LastTurn = turn, Dispatch = null })
                     .Note(Now, "Turn status", "Previous Codex turn confirmed stopped without restarting work.");
             });
@@ -183,7 +197,7 @@ public sealed partial class DriveRun
 
         if (run.Thread is null || run.Dispatch.HasValue || run.ActiveTurn is not null || run.UnconfirmedTurn)
         {
-            throw new FlowException("Confirm the prior runner turn has stopped before checking the reviewer.");
+            throw new FlowException("Confirm the previous turn has stopped before checking the reviewer.");
         }
 
         var prior = run.ExpectedReviewer;

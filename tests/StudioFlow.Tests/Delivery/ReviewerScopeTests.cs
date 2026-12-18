@@ -209,17 +209,72 @@ public sealed class ReviewerScopeTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task Recovery_ShouldRestoreTheReviewerWithoutStartingATurn_WhenTheOriginalTurnIsConfirmedStopped(
-        bool busy, bool foreign)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Recovery_ShouldOnlyCheckTheOriginalTurn_WhenVerificationIsInterruptedAndTheMessageChanges(bool denied)
     {
-        using var f = new RunnerFixture();
-        f.CodexDelivery = true;
+        using var f = new RunnerFixture { CodexDelivery = true };
+        var run = await f.Add(new("alpha", "high", Reviewer.AutoReview));
+        using var stop = new CancellationTokenSource();
+        f.OnTurn = _ =>
+        {
+            stop.Cancel();
+            throw new OperationCanceledException(stop.Token);
+        };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => f.Driver.Handle(run.Id, stop.Token));
+        Assert.False(f.Runs.Get(run.Id).CheckReviewer);
+
+        f.OnTurn = null;
+        f.Interrupted = true;
+        using var restart = new CancellationTokenSource();
+        f.Reply = (_, _) =>
+        {
+            restart.Cancel();
+            throw new OperationCanceledException(restart.Token);
+        };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => f.Driver.Handle(run.Id, restart.Token));
+
+        f.Runs.Update(run.Id, current => current with { Message = "Different display wording." });
+        var scheduled = Assert.Single(f.Runs.List());
+        Assert.Equal(Stage.Blocked, scheduled.Stage);
+        Assert.True(scheduled.CheckReviewer);
+        Assert.Equal(run.Id, DispatchPolicy.Next([scheduled])?.Id);
+        await Assert.ThrowsAsync<FlowException>(() => f.Controls.Resume(f.Project, run.Id, default));
+
+        f.Reply = denied ? (_, _) => throw new FlowException("Access denied.", denied: true) : null;
+        await f.Driver.Handle(run.Id, default);
+
+        var result = f.Runs.Get(run.Id);
+        Assert.Equal(Stage.Blocked, result.Stage);
+        Assert.False(result.CheckReviewer);
+        Assert.Equal(denied, result.ReviewerLocked);
+        Assert.Equal(denied, result.HoldsSlot);
+        Assert.Equal(denied ? Reviewer.AutoReview : Reviewer.User, f.CurrentReviewer);
+        Assert.Null(DispatchPolicy.Next(f.Runs.List()));
+        var next = run with { Id = Guid.NewGuid(), Story = 12 };
+        Assert.Equal(denied ? null : next.Id, DispatchPolicy.Next([result, next])?.Id);
+
+        if (denied)
+        {
+            Assert.Equal(Blocker.Access, result.Blocker);
+            f.Reply = null;
+            var before = f.Connections;
+            await f.Driver.Handle(run.Id, default);
+            Assert.Equal(before, f.Connections);
+            f.Controls.CheckReviewer(run.Id);
+            await f.Driver.Handle(run.Id, default);
+            Assert.False(f.Runs.Get(run.Id).HoldsSlot);
+        }
+        Assert.Equal(1, f.Turns);
+    }
+
+    private const string LegacyCheck = "Confirm the prior runner turn has stopped before checking the reviewer.";
+
+    private static async Task<Run> SaveInterruptedRun(RunnerFixture f, string? message, Blocker? blocker = null)
+    {
         var queued = await f.Add(new("alpha", "high", Reviewer.AutoReview));
         var dispatch = Guid.NewGuid();
-        var saved = f.Runs.Update(queued.Id, run => run with
+        return f.Runs.Update(queued.Id, run => run with
         {
             Thread = f.Original,
             Stage = Stage.Blocked,
@@ -227,8 +282,38 @@ public sealed class ReviewerScopeTests
             Dispatch = dispatch,
             OriginalReviewer = Reviewer.User,
             Review = new(f.Original, dispatch, Reviewer.User, false),
-            Message = "Confirm the prior runner turn has stopped before checking the reviewer."
+            Blocker = blocker,
+            Message = message
         });
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Confirm the prior runner turn has stopped before checking the reviewer", null)]
+    [InlineData("The previous turn could not be verified.", null)]
+    [InlineData(LegacyCheck, Blocker.Access)]
+    public async Task Recovery_ShouldStayBlocked_WhenTheLegacyRequestIsMissingOrDenied(string? message, Blocker? blocker)
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        var run = await SaveInterruptedRun(f, message, blocker);
+
+        Assert.Null(DispatchPolicy.Next(f.Runs.List()));
+        await f.Driver.Handle(run.Id, default);
+        Assert.Equal(0, f.Connections);
+        Assert.True(f.Runs.Get(run.Id).HoldsSlot);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Recovery_ShouldRestoreTheReviewerWithoutStartingATurn_WhenTheOriginalTurnIsConfirmedStopped(
+        bool busy, bool foreign)
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        var saved = await SaveInterruptedRun(f, LegacyCheck);
+        Assert.Equal(saved.Id, DispatchPolicy.Next(f.Runs.List())?.Id);
+        f.Runs.Update(saved.Id, run => run with { Message = "Checking the previous turn." });
         f.CurrentReviewer = Reviewer.AutoReview;
         f.Interrupted = true;
         f.StillRunning = busy;

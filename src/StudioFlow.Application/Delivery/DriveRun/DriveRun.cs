@@ -28,7 +28,7 @@ public sealed partial class DriveRun(IRuns runs, IProjects projects, AuthorizeSt
                 {
                     await RecoverHold(run, ct);
                 }
-                else if (run.Stage == Stage.Blocked && !run.CheckReviewer && !run.NeedsInitialTurnCheck)
+                else if (run.Stage == Stage.Blocked && !run.CheckReviewer)
                 {
                     return;
                 }

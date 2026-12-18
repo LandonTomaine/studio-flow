@@ -12,7 +12,7 @@ public static class DispatchPolicy
             return stop;
         }
 
-        var verify = runs.FirstOrDefault(r => r.ContinuedIn is null && r.ReviewerLocked && (r.CheckReviewer || r.Stage != Stage.Blocked || r.NeedsInitialTurnCheck));
+        var verify = runs.FirstOrDefault(r => r.ContinuedIn is null && r.ReviewerLocked && (r.CheckReviewer || r.Stage != Stage.Blocked));
         if (verify is not null)
         {
             return verify;

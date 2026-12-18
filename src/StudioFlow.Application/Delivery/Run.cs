@@ -87,6 +87,7 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
     public Reviewer OriginalReviewer { get; init; }
     public ReviewAttempt? Review { get; init; }
     public bool ReviewerMismatch { get; init; }
+    // One pending verification, never permission to retry delivery.
     public bool CheckReviewer { get; init; }
     // A scoped turn is complete, but its reviewer and delivery receipts have
     // not both been reconciled yet. This is distinct from a running turn.
@@ -118,8 +119,7 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
         Message?.Contains("already has an active writer", StringComparison.OrdinalIgnoreCase) == true;
     public bool UnconfirmedTurn => Interruption == Interruption.Failed ||
         Stage == Stage.Blocked && (ActiveTurn is not null || Dispatch.HasValue);
-    public bool NeedsInitialTurnCheck => CodexDelivery && UnconfirmedTurn &&
-        Message == "Confirm the prior runner turn has stopped before checking the reviewer.";
+    public bool NeedsInitialTurnCheck => CodexDelivery && UnconfirmedTurn && CheckReviewer;
     public bool CanRetryRejectedModel => CodexDelivery && Stage == Stage.Blocked && ModelTurns <= 1 &&
         ActiveTurn is null && Dispatch is null && Intent is null && Pr is null && Publication is null &&
         Head is null && !ReviewerLocked && !ThreadUncertain && !HoldsSlot && !UnconfirmedTurn &&
@@ -149,7 +149,7 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
     public string? Guidance => CanRetryRejectedModel
         ? "Codex rejected the model before running any commands. Choose a different model to queue a new attempt."
         : CodexDelivery && Stage == Stage.Blocked && (ReviewerLocked || UnconfirmedTurn)
-        ? NeedsInitialTurnCheck || CheckReviewer
+        ? CheckReviewer
             ? "Checking whether the previous turn stopped. No new work will start."
             : "Studio Flow could not verify that the previous turn is ready to resume."
         : !CodexDelivery && ReviewerLocked

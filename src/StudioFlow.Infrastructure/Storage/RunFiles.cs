@@ -67,6 +67,19 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
                 throw new FlowException("The saved Codex confirmation is incomplete. Check this run before resuming.");
             }
         }
+
+        // Older interrupted runs recorded the first verification request only in this message.
+        if (run is
+            {
+                CodexDelivery: true, Stage: Stage.Blocked, CheckReviewer: false, Held: false,
+                Blocker: null, PermissionStopped: false, AwaitingPermission: false,
+                ActiveTurn: not null, Review: { Restored: false } pending,
+                Message: "Confirm the prior runner turn has stopped before checking the reviewer."
+            } && run.Dispatch == pending.Dispatch)
+        {
+            return run with { CheckReviewer = true };
+        }
+
         return run;
     }
 
