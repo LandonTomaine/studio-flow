@@ -34,15 +34,23 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
     {
         using var gate = files.ControlLock();
         if (!enabled && Status().Mode != RunnerMode.Offline)
+        {
             throw new FlowException("Stop the runner before turning queueing off.");
+        }
+
         files.SaveRunnerEnabled(enabled);
     }
 
     public RunnerStatus Status()
     {
-        try { return Inspect(); }
+        try
+        {
+            return Inspect();
+        }
         catch (Exception error) when (error is FlowException or IOException or UnauthorizedAccessException)
-        { return new(RunnerMode.Unconfirmed, Guid.Empty, null); }
+        {
+            return new(RunnerMode.Unconfirmed, Guid.Empty, null);
+        }
     }
 
     private RunnerStatus Inspect()
@@ -52,10 +60,16 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
         var version = saved?.Version ?? Guid.Empty;
         bool fresh = saved is not null && saved.At <= Now.AddSeconds(1) && Now - saved.At < TimeSpan.FromSeconds(25);
         if (!held)
+        {
             return new(fresh && saved?.Mode == RunnerMode.Starting ? RunnerMode.Starting : RunnerMode.Offline, version, null);
+        }
+
         if (!fresh || saved!.Owner == Guid.Empty || version == Guid.Empty || saved.Process <= 0 ||
             saved.Mode is not (RunnerMode.Running or RunnerMode.Paused or RunnerMode.Draining or RunnerMode.Stopping))
+        {
             return new(RunnerMode.Unconfirmed, version, null);
+        }
+
         return new(saved.Mode, version, saved.Active);
     }
 
@@ -63,16 +77,38 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
     {
         using var gate = files.ControlLock();
         var status = Status();
-        if (version != status.Version) throw Changed();
-        if (command is "start" or "resume" && !Enabled) throw new FlowException(Disabled);
+        if (version != status.Version)
+        {
+            throw Changed();
+        }
+
+        if (command is "start" or "resume" && !Enabled)
+        {
+            throw new FlowException(Disabled);
+        }
+
         if (command == "start" && status.Mode == RunnerMode.Offline)
         {
-            if (launcher is null) throw new FlowException("This site cannot start the runner. Open the local build.");
+            if (launcher is null)
+            {
+                throw new FlowException("This site cannot start the runner. Open the local build.");
+            }
+
             var reservation = Guid.NewGuid();
             using (files.RunnerLease())
+            {
                 files.Beat(new(Now, 0, null) { Mode = RunnerMode.Starting, Owner = reservation, Version = Guid.NewGuid() });
-            try { launcher.Start(reservation); }
-            catch (FlowException) { Offline(); throw; }
+            }
+
+            try
+            {
+                launcher.Start(reservation);
+            }
+            catch (FlowException)
+            {
+                Offline();
+                throw;
+            }
             return;
         }
         var mode = (status.Mode, command) switch
@@ -96,7 +132,10 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
         if (process <= 0 || (reservation.HasValue
             ? state.Mode != RunnerMode.Starting || reservation == Guid.Empty || files.Heartbeat()?.Owner != reservation
             : state.Mode != RunnerMode.Offline))
+        {
             throw Changed();
+        }
+
         var lease = files.RunnerLease();
         try
         {
@@ -104,7 +143,11 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
             files.Beat(new(Now, process, null) { Owner = id, Version = Guid.NewGuid(), Mode = RunnerMode.Running });
             return new(this, id, lease);
         }
-        catch { lease.Dispose(); throw; }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
     }
 
     public sealed class Session : IDisposable
@@ -126,7 +169,10 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
         public void Dispose()
         {
             using var held = Interlocked.Exchange(ref lease, null);
-            if (held is not null) control.Close(owner);
+            if (held is not null)
+            {
+                control.Close(owner);
+            }
         }
     }
 
@@ -134,12 +180,19 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
     {
         using var gate = files.ControlLock();
         var beat = files.Heartbeat();
-        if (beat?.Owner != owner || executing && beat.Active is null) throw Changed();
+        if (beat?.Owner != owner || executing && beat.Active is null)
+        {
+            throw Changed();
+        }
+
         bool admit = beat.Mode == RunnerMode.Running && !recovering;
         var next = admit && !executing ? DispatchPolicy.Next(files.List())?.Id : null;
         var active = executing ? beat.Active : next;
         if (active != beat.Active || Now - beat.At >= TimeSpan.FromSeconds(8))
+        {
             files.Beat(beat with { Active = active, At = Now });
+        }
+
         return new(next, admit && !polling && pollDue,
             !executing && !polling && beat.Mode is RunnerMode.Stopping or RunnerMode.Draining);
     }
@@ -147,7 +200,10 @@ public sealed class ControlRunner(IRunnerFiles files, IRunnerStart? launcher, Ti
     private void Close(Guid owner)
     {
         using var gate = files.ControlLock();
-        if (files.Heartbeat()?.Owner == owner) Offline();
+        if (files.Heartbeat()?.Owner == owner)
+        {
+            Offline();
+        }
     }
 
     private void Offline() => files.Beat(new(DateTimeOffset.MinValue, 0, null) { Version = Guid.NewGuid() });

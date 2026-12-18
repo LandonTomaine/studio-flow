@@ -29,15 +29,26 @@ public sealed partial class DeliveryRepository
         var (name, root) = Repo(project, run.Remote);
         if (run.Policy?.Scope != scope || project.Key != run.Project ||
             project.Map.Targets.SingleOrDefault(t => t.Name == run.Target)?.Remote != run.Remote)
+        {
             throw Denied();
+        }
+
         var token = await auth.Get(scope.Tenant, ct);
-        if (string.IsNullOrWhiteSpace(token)) throw Denied();
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw Denied();
+        }
+
         var pinned = new BoundAccess(auth, scope.Tenant, token);
         var bound = api.Using(pinned);
         var who = await bound.Get(scope, $"{Organization(scope)}/_apis/connectionData?connectOptions=0&lastChangeId=-1&lastChangeId64=-1&api-version=7.1-preview.1", ct);
         var repo = await bound.Get(scope, root + "?api-version=7.1", ct);
         var actor = Identify(scope, name, who, repo);
-        if (run.Publisher is not null && run.Publisher != actor.Fingerprint) throw Denied();
+        if (run.Publisher is not null && run.Publisher != actor.Fingerprint)
+        {
+            throw Denied();
+        }
+
         return (new DeliveryRepository(checkout, pinned, bound) { Git = Git }, actor);
     }
 
@@ -63,7 +74,10 @@ public sealed partial class DeliveryRepository
             !scope.Project.Equals(repo.Part("project").Text("name"), StringComparison.OrdinalIgnoreCase) ||
             !(name.Equals(repo.Text("name"), StringComparison.OrdinalIgnoreCase) || Guid.TryParse(name, out var key) && key == repository) ||
             !url.Equals(repo.Text("webUrl"), StringComparison.OrdinalIgnoreCase))
+        {
             throw Denied();
+        }
+
         return new(id, project, repository, url, Digest.Of($"{scope.Tenant:D}/{org:D}/{project:D}/{repository:D}/{id:D}"));
     }
 
@@ -76,7 +90,10 @@ public sealed partial class DeliveryRepository
         {
             var result = await api.Get(scope,
                 $"{Organization(scope)}/_apis/permissions/{gitNamespace}/{bit}?tokens={target}&alwaysAllowAdministrators=true&api-version=7.1-preview.1", ct);
-            if (result.ValueKind != JsonValueKind.True) throw Denied();
+            if (result.ValueKind != JsonValueKind.True)
+            {
+                throw Denied();
+            }
         }
     }
 }

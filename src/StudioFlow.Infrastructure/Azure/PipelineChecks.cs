@@ -17,8 +17,15 @@ internal sealed class PipelineChecks(AzureQueries api)
             "&reasonFilter=pullRequest&queryOrder=queueTimeDescending&$top=1&api-version=7.1", ct);
         if (response.Part("value").ValueKind != JsonValueKind.Array ||
             response.Number("count") != response.Part("value").GetArrayLength() || response.Number("count") > 1)
+        {
             throw new FlowException($"Cannot verify the latest PR build for definition {definition}.");
-        if (response.Number("count") == 0) return new(definition, 0, 0, null, CheckState.Missing);
+        }
+
+        if (response.Number("count") == 0)
+        {
+            return new(definition, 0, 0, null, CheckState.Missing);
+        }
+
         var row = response.Rows()[0];
         string? merge = pr.Part("lastMergeCommit").Text("commitId");
         int id = row.Number("id") ?? 0;
@@ -28,7 +35,10 @@ internal sealed class PipelineChecks(AzureQueries api)
             row.Text("sourceBranch") != branch || merge is not { Length: 40 } || !merge.All(char.IsAsciiHexDigit) ||
             row.Text("sourceVersion") != merge || row.Part("deleted").ValueKind == JsonValueKind.True ||
             !DateTimeOffset.TryParse(row.Text("queueTime"), out var queued) || queued < since)
+        {
             return new(definition, id, 0, null, CheckState.Stale);
+        }
+
         var state = row.Text("status") switch
         {
             "completed" when row.Text("result") == "succeeded" => CheckState.Passed,
@@ -36,7 +46,10 @@ internal sealed class PipelineChecks(AzureQueries api)
             "notStarted" or "inProgress" or "postponed" => CheckState.Pending,
             _ => CheckState.Blocked
         };
-        if (state != CheckState.Failed) return new(definition, id, 1, source, state);
+        if (state != CheckState.Failed)
+        {
+            return new(definition, id, 1, source, state);
+        }
 
         // Distinguish rerunning failed jobs from repeated polls of one failure.
         // Never forward logs, untrusted step names or instructions as commands.

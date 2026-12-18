@@ -124,10 +124,18 @@ internal sealed class PublicationFixture : HttpMessageHandler, IEntraAccess
             var helper = await Command.Run("git", ["config", "--get", "credential.helper"], path, ct, 10, settings);
             Assert.Equal("", helper.Require("Credential helper did not reset."));
         }
-        if (args[0] == "ls-remote") return new(0, ListedRefs ?? (Remote is null ? "" : Remote + "\t" + Source));
+        if (args[0] == "ls-remote")
+        {
+            return new(0, ListedRefs ?? (Remote is null ? "" : Remote + "\t" + Source));
+        }
+
         Assert.Equal(["push", "--porcelain", "--no-follow-tags", "--recurse-submodules=no", Pilot.Remote, $"{Run.Head}:{Source}"], args);
         Pushes++;
-        if (Problem == "git-denied") return new(1, "denied");
+        if (Problem == "git-denied")
+        {
+            return new(1, "denied");
+        }
+
         Remote = Run.Head;
         return new(0, "");
     }
@@ -168,7 +176,11 @@ internal sealed class PublicationFixture : HttpMessageHandler, IEntraAccess
             Assert.Equal("refs/heads/main", body.GetProperty("targetRefName").GetString());
             Assert.Equal("11", body.GetProperty("workItemRefs")[0].GetProperty("id").GetString());
             Assert.DoesNotContain(Selected, body.GetRawText());
-            if (Problem == "pr-denied") return new(HttpStatusCode.Forbidden);
+            if (Problem == "pr-denied")
+            {
+                return new(HttpStatusCode.Forbidden);
+            }
+
             Description = body.GetProperty("description").GetString();
             result = Pr();
         }
@@ -183,7 +195,10 @@ internal sealed class PublicationFixture : HttpMessageHandler, IEntraAccess
         {
             Assert.Equal(HttpMethod.Get, request.Method);
             if (Problem == "lost-receipt" && Description is not null && path.EndsWith("/pullrequests", StringComparison.Ordinal))
+            {
                 return new(HttpStatusCode.Forbidden);
+            }
+
             var user = new { id = Problem == "drift" ? project : owner, isActive = true };
             if (path.Contains("/_apis/permissions/", StringComparison.Ordinal))
             {
@@ -191,52 +206,63 @@ internal sealed class PublicationFixture : HttpMessageHandler, IEntraAccess
                 Assert.Contains($"repoV2/{project}/{repo}", Uri.UnescapeDataString(uri.Query));
                 result = Problem != "permission";
             }
-            else result = path.Split('/').Last() switch
+            else
             {
-                "connectionData" => new
+                result = path.Split('/').Last() switch
                 {
-                    instanceId = instance,
-                    authenticatedUser = user,
-                    authorizedUser = Problem == "mismatch" ? new { id = repo, isActive = true } : user
-                },
-                "reader" => new
-                {
-                    id = Problem == "repo" ? Guid.NewGuid() : repo,
-                    name = "reader",
-                    webUrl = Pilot.Remote,
-                    project = new { id = project, name = "proof" }
-                },
-                "pullrequests" => Description is null ? Rows() : Rows(Pr()),
-                "pushes" => Rows(new
-                {
-                    pushedBy = new { id = Problem == "branch-owner" ? project : owner },
-                    refUpdates = new[] { new { name = Source, newObjectId = Remote } }
-                }),
-                "81" => Pr(),
-                "iterations" => Rows(new { id = 1, sourceRefCommit = new { commitId = Remote }, createdDate = Host.GetUtcNow().AddMinutes(-1) }),
-                "threads" => Rows(new
-                {
-                    publishedDate = Host.GetUtcNow(),
-                    properties = new Dictionary<string, Dictionary<string, string>>
+                    "connectionData" => new
                     {
-                        ["CodeReviewThreadType"] = new() { ["$value"] = "VoteUpdate" },
-                        ["CodeReviewVoteResult"] = new() { ["$value"] = "10" },
-                        ["CodeReviewVotedByTfId"] = new() { ["$value"] = reviewer.ToString() }
+                        instanceId = instance,
+                        authenticatedUser = user,
+                        authorizedUser = Problem == "mismatch" ? new { id = repo, isActive = true } : user
                     },
-                    comments = new[] { new { commentType = "system" } }
-                }),
-                "workitems" => Rows(new { id = "11" }),
-                _ => throw new InvalidOperationException("Unexpected Azure request.")
-            };
+                    "reader" => new
+                    {
+                        id = Problem == "repo" ? Guid.NewGuid() : repo,
+                        name = "reader",
+                        webUrl = Pilot.Remote,
+                        project = new { id = project, name = "proof" }
+                    },
+                    "pullrequests" => Description is null ? Rows() : Rows(Pr()),
+                    "pushes" => Rows(new
+                    {
+                        pushedBy = new { id = Problem == "branch-owner" ? project : owner },
+                        refUpdates = new[] { new { name = Source, newObjectId = Remote } }
+                    }),
+                    "81" => Pr(),
+                    "iterations" => Rows(new { id = 1, sourceRefCommit = new { commitId = Remote }, createdDate = Host.GetUtcNow().AddMinutes(-1) }),
+                    "threads" => Rows(new
+                    {
+                        publishedDate = Host.GetUtcNow(),
+                        properties = new Dictionary<string, Dictionary<string, string>>
+                        {
+                            ["CodeReviewThreadType"] = new() { ["$value"] = "VoteUpdate" },
+                            ["CodeReviewVoteResult"] = new() { ["$value"] = "10" },
+                            ["CodeReviewVotedByTfId"] = new() { ["$value"] = reviewer.ToString() }
+                        },
+                        comments = new[] { new { commentType = "system" } }
+                    }),
+                    "workitems" => Rows(new { id = "11" }),
+                    _ => throw new InvalidOperationException("Unexpected Azure request.")
+                };
+            }
         }
         if (request.Method == HttpMethod.Get && path.Split('/').Last() is "pullrequests" or "81")
+        {
             AfterSnapshot?.Invoke();
+        }
+
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(result) };
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { http.Dispose(); Slot.Dispose(); Host.Dispose(); }
+        if (disposing)
+        {
+            http.Dispose();
+            Slot.Dispose();
+            Host.Dispose();
+        }
         base.Dispose(disposing);
     }
 }

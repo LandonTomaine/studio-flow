@@ -27,9 +27,16 @@ public sealed class BuildPoliciesTests
             Assert.StartsWith(Pilot.Scope.Url + "/_apis/git/", url);
             static HttpResponseMessage Ok(object payload) => new(HttpStatusCode.OK) { Content = JsonContent.Create(payload) };
             if (url.Contains("/repositories/reader?", StringComparison.Ordinal))
+            {
                 return Task.FromResult(Ok(new { id = Repository, name = "reader", project = new { name = kind == "other" ? "elsewhere" : "proof" } }));
+            }
+
             Assert.Contains($"policy/configurations?repositoryId={Repository:D}&refName=refs%2Fheads%2Fmain&policyType={Build}", url);
-            if (kind == "denied") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+            if (kind == "denied")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+            }
+
             object[] value = kind switch
             {
                 "none" => [],
@@ -38,7 +45,11 @@ public sealed class BuildPoliciesTests
                     new { type = new { id = Build }, isEnabled = true, isBlocking = false, settings = new { buildDefinitionId = 25 } }]
             };
             var response = Ok(new { count = kind == "wrong-count" ? 0 : value.Length, value });
-            if (kind == "next") response.Headers.Add("x-ms-continuationtoken", "further");
+            if (kind == "next")
+            {
+                response.Headers.Add("x-ms-continuationtoken", "further");
+            }
+
             return Task.FromResult(response);
         }
     }
@@ -52,8 +63,14 @@ public sealed class BuildPoliciesTests
         using var http = new HttpClient(api);
         var checks = new BuildPolicies(new AzureQueries(http, api));
         var result = await checks.Required(Pilot.Scope, Pilot.Work.Map.Targets[0], default);
-        if (kind == "none") Assert.Empty(result);
-        else Assert.Equal(42, Assert.Single(result));
+        if (kind == "none")
+        {
+            Assert.Empty(result);
+        }
+        else
+        {
+            Assert.Equal(42, Assert.Single(result));
+        }
     }
 
     [Theory]

@@ -54,7 +54,11 @@ public sealed partial class BootstrapTests
     {
         var draft = await Prepare();
         peer.Sent(draft.Invocation);
-        if (review) await setup.Link(peer.Thread, draft.Id, default);
+        if (review)
+        {
+            await setup.Link(peer.Thread, draft.Id, default);
+        }
+
         var sender = Handoff();
         var host = Handoff();
         var receipt = SetupFile("helper-reply.json");
@@ -77,7 +81,11 @@ public sealed partial class BootstrapTests
         int calls = peer.Calls.Count, lookups = reads.Urls.Count;
 
         locked.Dispose();
-        if (!OperatingSystem.IsWindows()) Directory.Delete(receipt);
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.Delete(receipt);
+        }
+
         await host.Receive(setup, cancel.Token);
         await signal;
         Assert.False(File.Exists(sender.Inbox));

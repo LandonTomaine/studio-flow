@@ -23,8 +23,16 @@ public static class LocalChanges
             ["defaults"] = [studio.Files.PathFor("queue-defaults.json")],
             ["runs"] = [studio.Files.PathFor("runs/version")]
         };
-        if (view is "runner" or "setup") paths = new() { ["runs"] = paths["runs"] };
-        if (view == "setup") paths["setup"] = [studio.Files.PathFor($"projects/{key}.json")];
+        if (view is "runner" or "setup")
+        {
+            paths = new() { ["runs"] = paths["runs"] };
+        }
+
+        if (view == "setup")
+        {
+            paths["setup"] = [studio.Files.PathFor($"projects/{key}.json")];
+        }
+
         paths["runner"] = [studio.Files.PathFor("runner/status.json")];
         paths["visibility"] = [studio.Files.PathFor("runner-visibility.json")];
         var stamps = paths.ToDictionary(x => x.Key, x => Stamp(x.Value));
@@ -40,18 +48,32 @@ public static class LocalChanges
             foreach (var (kind, files) in paths)
             {
                 var stamp = Stamp(files);
-                if (stamps[kind] == stamp) continue;
+                if (stamps[kind] == stamp)
+                {
+                    continue;
+                }
+
                 stamps[kind] = stamp;
                 changed.Add(kind);
             }
             count++;
             if (count % 30 == 0)
             {
-                if (view is not ("runner" or "setup")) changed.Add("board");
+                if (view is not ("runner" or "setup"))
+                {
+                    changed.Add("board");
+                }
                 // A stalled or closed process can leave its last heartbeat unchanged.
-                if (!changed.Contains("runner")) changed.Add("runner");
+                if (!changed.Contains("runner"))
+                {
+                    changed.Add("runner");
+                }
             }
-            if (changed.Count == 0 && count % 15 != 0) continue;
+            if (changed.Count == 0 && count % 15 != 0)
+            {
+                continue;
+            }
+
             await response.WriteAsync(changed.Count == 0 ? ": ok\n\n" : $"data: {string.Join(',', changed)}\n\n", ct);
             await response.Body.FlushAsync(ct);
         }
@@ -62,8 +84,14 @@ public static class LocalChanges
         long stamp = 17;
         foreach (var path in paths)
         {
-            try { stamp = unchecked(stamp * 31 + File.GetLastWriteTimeUtc(path).Ticks); }
-            catch (IOException) { return -1; }
+            try
+            {
+                stamp = unchecked(stamp * 31 + File.GetLastWriteTimeUtc(path).Ticks);
+            }
+            catch (IOException)
+            {
+                return -1;
+            }
         }
         return stamp;
     }

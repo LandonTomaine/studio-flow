@@ -12,7 +12,11 @@ public sealed class Boundaries
     internal static string Root()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Join(dir.FullName, "StudioFlow.slnx"))) dir = dir.Parent;
+        while (dir is not null && !File.Exists(Path.Join(dir.FullName, "StudioFlow.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
         return dir?.FullName ?? throw new InvalidOperationException("Run inside StudioFlow.slnx.");
     }
 
@@ -137,30 +141,49 @@ public sealed class Boundaries
         {
             var root = CSharpSyntaxTree.ParseText(text).GetRoot();
             if (root.DescendantNodes().OfType<SimpleNameSyntax>().Any(node => node.Identifier.ValueText == "BrowserBoard"))
+            {
                 problems.Add($"[SFARCH007] {path} — Keep fixture boards in tests/StudioFlow.BrowserHost.");
+            }
+
             foreach (var call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
             {
                 var target = Method(call);
                 var arguments = call.ArgumentList.Arguments;
                 var location = $"{path}:{call.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
-                if (target == "MapRazorPages") foundPages = true;
+                if (target == "MapRazorPages")
+                {
+                    foundPages = true;
+                }
+
                 if (target == "MapGet" && arguments.Count == 2 &&
                     arguments[0].Expression is LiteralExpressionSyntax { Token.ValueText: "/events/{key}" } &&
                     arguments[1].Expression is MemberAccessExpressionSyntax
                     { Expression: IdentifierNameSyntax { Identifier.ValueText: "LocalChanges" }, Name.Identifier.ValueText: "Stream" })
+                {
                     streams++;
+                }
                 else if (target is "MapGet" or "MapPost" or "MapControllers" or "MapPut" or "MapPatch" or "MapDelete" or
                     "MapMethods" or "MapControllerRoute" or "MapGroup" or "Map")
+                {
                     problems.Add($"[SFARCH007] {location} — {target}. Use Razor Page handlers and keep the local event stream as the only API.");
+                }
+
                 if (target == "Listen" && arguments.FirstOrDefault()?.Expression is MemberAccessExpressionSyntax
                     { Expression: IdentifierNameSyntax { Identifier.ValueText: "IPAddress" }, Name.Identifier.ValueText: "Loopback" })
+                {
                     foundListener = true;
+                }
                 else if (target is "Listen" or "ListenAnyIP" or "ListenLocalhost" or "ListenUnixSocket" or "ListenNamedPipe" or "UseUrls")
+                {
                     problems.Add($"[SFARCH008] {location} — {target}. Bind Kestrel only to IPAddress.Loopback.");
+                }
             }
         }
         if (!foundPages || !foundListener || streams != 1)
+        {
             problems.Add("[SFARCH008] src/StudioFlow.Web/LocalWeb.cs — Restore Razor Pages, one local event stream and the loopback listener.");
+        }
+
         return [.. problems];
     }
 
@@ -206,8 +229,11 @@ public sealed class Boundaries
         foreach (var file in new[] { "README.md", "AGENTS.md", "docs/README.md", "docs/product/README.md",
             "docs/product/requirements.md", "docs/development/README.md", "docs/development/backend.md",
             "docs/architecture/README.md", "docs/architecture/storage.md", "docs/acceptance.md", "docs/decisions/README.md" })
+        {
             Rule(File.Exists(Path.Join(root, file)), "SFDOC001", Path.Join(root, file), "Missing project guidance",
                 "Restore the agreed document", "AGENTS.md");
+        }
+
         foreach (var (area, type) in new[] { ("product", "bdr"), ("architecture", "adr") })
         {
             var decisions = Path.Join(root, "docs", area, "decisions");
@@ -215,7 +241,9 @@ public sealed class Boundaries
                 "SFDOC002", decisions, $"Missing {type} records", "Restore the indexed decisions", "docs/decisions/README.md");
         }
         foreach (var extra in new[] { "LICENSE", "ai-rules", "agent-rules" })
+        {
             Rule(!Path.Exists(Path.Join(root, extra)), "SFDOC003", Path.Join(root, extra), "Outside the local guidance structure",
                 "Keep the agreed root and use the existing docs", "AGENTS.md");
+        }
     }
 }

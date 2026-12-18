@@ -8,7 +8,10 @@ internal static class ProjectCommands
     public static async Task<object> Run(FinishSetup setup, string key, string[] args, CancellationToken ct)
     {
         if (args is ["preview-hook", var name, var version])
+        {
             return setup.PreviewCompletion(key, name, version);
+        }
+
         var state = args switch
         {
             [] => setup.Status(key),

@@ -14,7 +14,11 @@ public sealed class RegisterModel(Studio studio) : PageModel
     {
         try
         {
-            if (!ModelState.IsValid) throw new FlowException("Check the fields and try again.");
+            if (!ModelState.IsValid)
+            {
+                throw new FlowException("Check the fields and try again.");
+            }
+
             var project = Join
                 ? await studio.Register.Join(Form.Home, Form.Key, Form.JoinPaths(), ct)
                 : await studio.Register.Handle(Form.Create(), ct);
@@ -52,23 +56,35 @@ public sealed class Registration
         foreach (var line in (OtherPaths ?? "").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             if (line.Split('=', 2) is not [var key, var value] || !paths.TryAdd(key, value))
+            {
                 throw new FlowException("Use one code repo per line, with its key, an equals sign and the full folder path.");
+            }
         }
         return paths;
     }
 
     public Workspace Create()
     {
-        if (!Guid.TryParse(Tenant, out var tenant)) throw new FlowException("Enter an Entra tenant GUID.");
+        if (!Guid.TryParse(Tenant, out var tenant))
+        {
+            throw new FlowException("Enter an Entra tenant GUID.");
+        }
+
         if (!string.IsNullOrWhiteSpace(SignOff) && !Guid.TryParse(SignOff, out _))
+        {
             throw new FlowException("Enter the board column GUID or leave it blank.");
+        }
+
         var scope = new Scope(Org ?? "", Project ?? "", Team ?? "", "Stories", Area ?? "", Iteration ?? "",
             tenant, string.IsNullOrWhiteSpace(SignOff) ? null : Guid.Parse(SignOff))
         { RequireProjectTag = RequireProjectTag };
         var targets = Targets.Select(t => new Target(t.Key ?? "", t.Remote ?? Remote ?? "", t.Branch ?? Trunk ?? "",
             t.Workflow ?? "", t.Command ?? "", t.Builds is null && t.Full is null ? null : new(t.Builds, t.Full))).ToArray();
         if (targets.Select(t => t.Name).Distinct().Count() != targets.Length)
+        {
             throw new FlowException("Use distinct target keys.");
+        }
+
         var config = new ProjectMap(1, Key, Name ?? "", Remote ?? "", Trunk ?? "", scope, targets);
         return new(config, Home, Targets.ToDictionary(t => t.Key ?? "", t => t.Path ?? (t.Remote is null || t.Remote == Remote ? Home : "")));
     }

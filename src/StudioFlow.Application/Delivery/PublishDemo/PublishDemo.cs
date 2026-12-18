@@ -17,12 +17,19 @@ public sealed class PublishDemo(CheckPosition position, IDemoAttachments? attach
 {
     public async Task<string> Handle(Workspace project, int? feature, int story, string directory, string file, CancellationToken ct)
     {
-        if (attachments is null) throw new FlowException("Demo uploads are unavailable on this board.");
+        if (attachments is null)
+        {
+            throw new FlowException("Demo uploads are unavailable on this board.");
+        }
+
         async Task<Ticket> Read(string action)
         {
             var check = await position.Handle(project, feature, story, ct);
             if (!check.Allowed || check.Verified is not { Rev: > 0 } verified)
+            {
                 throw new FlowException($"Cannot {action} the demo on #{story}. {check.Message}", check.Denied);
+            }
+
             return verified;
         }
 

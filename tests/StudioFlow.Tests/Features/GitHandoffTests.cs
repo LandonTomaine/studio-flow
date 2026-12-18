@@ -24,7 +24,11 @@ public sealed class GitHandoffTests
         async Task Track(params string[] paths)
         {
             await Git("add", "--", paths[0]);
-            foreach (var path in paths.Skip(1)) await Git("add", "--", path);
+            foreach (var path in paths.Skip(1))
+            {
+                await Git("add", "--", path);
+            }
+
             await Git("commit", "-m", "Test shared checkpoint");
             await Git("update-ref", "refs/remotes/origin/main", "HEAD");
         }
@@ -47,7 +51,10 @@ public sealed class GitHandoffTests
             files.SavePending(project, checkpoint);
             files.Prepare(project, checkpoint);
             foreach (var (name, content) in pilot.Data.Documents.Where(d => Workflow.Required.ContainsKey(d.Key)))
+            {
                 await File.WriteAllTextAsync(Path.Join(feature, name), content);
+            }
+
             var cases = Path.Join(feature, "cases.json");
             LocalFiles.Write(cases, pilot.Data.Cases);
             await Track(Path.Join(feature, "checkpoint.json"));
@@ -78,7 +85,9 @@ public sealed class GitHandoffTests
                 {
                     var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
                     foreach (var path in Directory.EnumerateFiles(root, "*", options))
+                    {
                         File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+                    }
                 }
                 Directory.Delete(root, true);
             }

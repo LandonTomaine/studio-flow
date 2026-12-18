@@ -35,10 +35,18 @@ public sealed class AzureDeliveryTests
                 Assert.Equal("application/json-patch+json", request.Content!.Headers.ContentType!.MediaType);
                 Patches.Add((await request.Content.ReadFromJsonAsync<JsonElement[]>(ct))!);
             }
-            else Assert.Equal(HttpMethod.Get, request.Method);
+            else
+            {
+                Assert.Equal(HttpMethod.Get, request.Method);
+            }
+
             var answer = answers[Paths.Count];
             Paths.Add(path);
-            if (answer is HttpStatusCode code) return new(code);
+            if (answer is HttpStatusCode code)
+            {
+                return new(code);
+            }
+
             return new(HttpStatusCode.OK) { Content = JsonContent.Create(answer) };
         }
     }
@@ -224,9 +232,20 @@ public sealed class AzureDeliveryTests
         var checks = Assert.IsType<PrChecks>(page.Checks);
         Assert.Equal(done, checks.Complete(run.Policy!.Plan));
         Assert.Equal(state, Assert.Single(checks.Builds).State);
-        if (scenario == "failed") Assert.Equal(3, checks.Builds[0].Attempt);
-        if (scenario == "feedback") Assert.Equal("Check long book titles", Assert.Single(page.Comments).Body);
-        else Assert.Empty(page.Comments);
+        if (scenario == "failed")
+        {
+            Assert.Equal(3, checks.Builds[0].Attempt);
+        }
+
+        if (scenario == "feedback")
+        {
+            Assert.Equal("Check long book titles", Assert.Single(page.Comments).Body);
+        }
+        else
+        {
+            Assert.Empty(page.Comments);
+        }
+
         Assert.Contains("definitions=42&branchName=refs%2Fpull%2F123%2Fmerge", transport.Paths[4]);
         Assert.Empty(transport.Patches);
     }

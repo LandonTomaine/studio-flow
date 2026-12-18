@@ -26,13 +26,22 @@ public sealed class WatchReviews(IRuns runs, IProjects projects, IDeliveryReposi
     {
         if (page.Checks is not { } checks || checks.Revision != page.Revision ||
             checks.Revision != run.Pr?.Revision || !checks.Linked)
+        {
             throw new FlowException("Cannot confirm the original story link and current PR checks. Check Azure Repos access.");
+        }
+
         var required = run.Policy!.Plan.Definitions();
         if (checks.Builds.Length != required.Length || required.Any(id => checks.Builds.Count(b => b.Definition == id) != 1))
+        {
             throw new FlowException("A required PR build is missing or ambiguous. Verify the configured definitions.");
+        }
+
         if (checks.Builds.Any(b => b.State is CheckState.Failed or CheckState.Passed &&
             (b.Revision != checks.Revision || b.Attempt <= 0 || b.Build <= 0)))
+        {
             throw new FlowException("Check results cannot be tied to the current PR revision and attempt.");
+        }
+
         return checks;
     }
 
@@ -45,41 +54,67 @@ public sealed class WatchReviews(IRuns runs, IProjects projects, IDeliveryReposi
     {
         var run = runs.Get(id);
         if (board is null || run.CodexDelivery || run.Intent is null || !run.Held && run.Stage != Stage.Blocked)
+        {
             throw new FlowException("This run has no interrupted story update to check.");
+        }
+
         await board.Reconcile(run, ct, manual: true);
     }
 
     public async Task Recover(CancellationToken ct)
     {
-        if (board is null) return;
+        if (board is null)
+        {
+            return;
+        }
+
         foreach (var run in runs.List().Where(r => r is { CodexDelivery: false, Policy: not null, Intent: not null, Held: false }))
+        {
             await board.Reconcile(run, ct);
+        }
     }
 
     public async Task Poll(CancellationToken ct)
     {
         foreach (var run in runs.List())
         {
-            if (run.Held || run.ReviewerLocked || run.Intent is not null) continue;
+            if (run.Held || run.ReviewerLocked || run.Intent is not null)
+            {
+                continue;
+            }
+
             if (run.Stage == Stage.Blocked && run.AllowsStoryWrites && run.Blocker is not null && board is not null)
             {
                 await board.Report(run, ct);
                 continue;
             }
-            if (!Eligible(run) || run.NextPoll > clock.GetUtcNow()) continue;
+            if (!Eligible(run) || run.NextPoll > clock.GetUtcNow())
+            {
+                continue;
+            }
+
             try
             {
                 var project = projects.Get(run.Project);
                 if (run.Policy is { } policy && project.Map.Scope != policy.Scope)
+                {
                     throw new FlowException("The configured team changed. Verify the original scope before checking the PR.");
+                }
+
                 var page = await repository.Review(project, ReviewTarget.From(run), ct);
                 var now = clock.GetUtcNow();
                 var saved = runs.Update(run.Id, prior =>
                     !Eligible(prior) || prior.NextPoll > now || prior.Pr != run.Pr ? prior : Observe(prior, page, now));
                 if (board is not null && saved.ReadyForHandoff)
                 {
-                    if (saved.VerifiedHandoff) await board.Refresh(saved, ct);
-                    else await board.Advance(project, saved, ct);
+                    if (saved.VerifiedHandoff)
+                    {
+                        await board.Refresh(saved, ct);
+                    }
+                    else
+                    {
+                        await board.Advance(project, saved, ct);
+                    }
                 }
             }
             catch (Exception ex) when (ex is FlowException or System.Text.Json.JsonException or InvalidOperationException
@@ -97,20 +132,32 @@ public sealed class WatchReviews(IRuns runs, IProjects projects, IDeliveryReposi
     {
         var refreshed = prior with { LastPoll = now, PollError = null, NextPoll = now.Add(Interval), Checks = null };
         if (!page.Active)
+        {
             return (refreshed with { Stage = Stage.Closed, NextPoll = null, Pr = prior.Pr! with { Status = "closed" } })
                 .Note(now, "Review", "PR closed. Polling stopped.");
+        }
+
         if (string.IsNullOrWhiteSpace(page.Revision) || page.Revision != prior.Pr!.Revision)
+        {
             return Stop(refreshed with { RemoteHead = page.Revision, Pr = prior.Pr! with { Revision = page.Revision } }, now,
                 "The PR revision changed outside this run. Check the remote branch and validate its current revision before resuming.");
+        }
+
         if (prior.Policy is not null)
         {
             var checks = RequireCurrent(prior, page);
             refreshed = refreshed with { Checks = checks };
             if (checks.Builds.Any(c => c.State == CheckState.Blocked))
+            {
                 return Stop(refreshed, now, "PR validation is blocked. Check the pipeline run and permissions before resuming.", Blocker.Pipeline);
+            }
         }
         var feedback = NewComments(prior, page);
-        if (feedback.Length == 0) return refreshed;
+        if (feedback.Length == 0)
+        {
+            return refreshed;
+        }
+
         return (refreshed with
         {
             Stage = Stage.Queued,

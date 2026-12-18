@@ -24,14 +24,46 @@ public sealed record ProjectProgress(bool Joined = false, RepoSetup[]? Repos = n
 
     public string Next()
     {
-        if (Repos is not { Length: > 0 }) return "2";
-        if (!InventoryDone) return "3";
-        if (!QualityPlanDone) return "4";
-        if (Repos.Any(r => r.Fast is null)) return "5.1";
-        if (Repos.Any(r => r.Full is null)) return "5.2";
-        if (Repos.Any(r => r.Workflow is null)) return "6.1";
-        if (Reviewed is null) return "6.2";
-        if (!Saved) return "6.3";
+        if (Repos is not { Length: > 0 })
+        {
+            return "2";
+        }
+
+        if (!InventoryDone)
+        {
+            return "3";
+        }
+
+        if (!QualityPlanDone)
+        {
+            return "4";
+        }
+
+        if (Repos.Any(r => r.Fast is null))
+        {
+            return "5.1";
+        }
+
+        if (Repos.Any(r => r.Full is null))
+        {
+            return "5.2";
+        }
+
+        if (Repos.Any(r => r.Workflow is null))
+        {
+            return "6.1";
+        }
+
+        if (Reviewed is null)
+        {
+            return "6.2";
+        }
+
+        if (!Saved)
+        {
+            return "6.3";
+        }
+
         return Repos.All(r => Verified(r.Name)) ? "done" : "6.4";
     }
 }

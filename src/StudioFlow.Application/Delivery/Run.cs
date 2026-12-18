@@ -127,7 +127,11 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
 
     private static bool RejectedModel(string? message)
     {
-        if (message is null || !message.StartsWith('{')) return false;
+        if (message is null || !message.StartsWith('{'))
+        {
+            return false;
+        }
+
         try
         {
             using var json = System.Text.Json.JsonDocument.Parse(message);
@@ -136,7 +140,10 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
                 error.TryGetProperty("code", out var code) && code.ValueKind == System.Text.Json.JsonValueKind.String &&
                 code.GetString() == "model_not_found";
         }
-        catch (System.Text.Json.JsonException) { return false; }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 
     public string? Guidance => CanRetryRejectedModel
@@ -228,11 +235,31 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
 
     private string WatchStatus()
     {
-        if (Checks is null) return "Waiting for checks and review";
-        if (Checks.Builds.Any(c => c.State == CheckState.Failed)) return "PR checks failed";
-        if (Checks.Builds.Any(c => c.State is CheckState.Stale or CheckState.Missing)) return "Waiting for current PR checks";
-        if (Checks.Builds.Any(c => c.State != CheckState.Passed)) return "Waiting for PR checks";
-        if (!Checks.Reviewed) return "Waiting for review";
+        if (Checks is null)
+        {
+            return "Waiting for checks and review";
+        }
+
+        if (Checks.Builds.Any(c => c.State == CheckState.Failed))
+        {
+            return "PR checks failed";
+        }
+
+        if (Checks.Builds.Any(c => c.State is CheckState.Stale or CheckState.Missing))
+        {
+            return "Waiting for current PR checks";
+        }
+
+        if (Checks.Builds.Any(c => c.State != CheckState.Passed))
+        {
+            return "Waiting for PR checks";
+        }
+
+        if (!Checks.Reviewed)
+        {
+            return "Waiting for review";
+        }
+
         return PrChecks.ValidLink(Checks.Demo) ? "Verifying handoff" : "Waiting for evidence";
     }
 
@@ -246,7 +273,11 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
             "Command status" => entry with { CommandStatus = text },
             _ => entry with { CommandOutput = AppendOutput(entry.CommandOutput, text) }
         };
-        if (index < 0) return this with { Activity = [.. Activity.TakeLast(119), entry] };
+        if (index < 0)
+        {
+            return this with { Activity = [.. Activity.TakeLast(119), entry] };
+        }
+
         var updated = (Activity[])Activity.Clone();
         updated[index] = entry;
         return this with { Activity = updated };
@@ -301,7 +332,11 @@ public sealed record ThreadInfo(Guid Id, string? LastTurn, string? Status, bool 
 {
     public void RequireVerifiedSandbox()
     {
-        if (Sandbox is FileSandbox.ReadOnly or FileSandbox.WorkspaceWrite or FileSandbox.FullAccess) return;
+        if (Sandbox is FileSandbox.ReadOnly or FileSandbox.WorkspaceWrite or FileSandbox.FullAccess)
+        {
+            return;
+        }
+
         throw new FlowException("Studio Flow could not verify the Codex filesystem sandbox. No turn started. Check Codex permissions before resuming, or take over in Codex.");
     }
 }

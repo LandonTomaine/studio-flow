@@ -22,29 +22,50 @@ public sealed class SettingsModel(Studio studio) : PageModel
         ViewData["Tab"] = "Settings";
         ViewData["Title"] = "Project settings";
         Board = await studio.Board.Handle(Workspace, false, ct);
-        if (RunnerEnabled) Menu = await studio.QueueDefaults.Show(ct);
+        if (RunnerEnabled)
+        {
+            Menu = await studio.QueueDefaults.Show(ct);
+        }
+
         Guide = await SetupGuide.Check(studio, Workspace, ct);
     }
 
     public IActionResult OnPostRunnerOption(string key, [FromForm] bool enabled)
     {
         _ = studio.Projects.Get(key);
-        if (!ModelState.IsValid || Request.Form["enabled"].Count != 1) return BadRequest();
-        try { studio.Runner.SetEnabled(enabled); }
-        catch (FlowException e) { TempData["Notice"] = e.Message; }
+        if (!ModelState.IsValid || Request.Form["enabled"].Count != 1)
+        {
+            return BadRequest();
+        }
+
+        try
+        {
+            studio.Runner.SetEnabled(enabled);
+        }
+        catch (FlowException e)
+        {
+            TempData["Notice"] = e.Message;
+        }
         return LocalRedirect($"/projects/{key}/settings#queue-defaults");
     }
 
     public async Task<IActionResult> OnPostDefaultsAsync(string key, CancellationToken ct)
     {
         var workspace = studio.Projects.Get(key);
-        if (!RunnerEnabled) return BadRequest(ControlRunner.Disabled);
+        if (!RunnerEnabled)
+        {
+            return BadRequest(ControlRunner.Disabled);
+        }
+
         try
         {
             await studio.QueueDefaults.Save(QueueForm.Read(await Request.ReadFormAsync(ct)), ct);
             TempData["QueueSaved"] = "User defaults saved for future tickets across all projects on this computer.";
         }
-        catch (FlowException e) { TempData["QueueProblem"] = e.Message; }
+        catch (FlowException e)
+        {
+            TempData["QueueProblem"] = e.Message;
+        }
         return LocalRedirect($"/projects/{workspace.Key}/settings#queue-defaults");
     }
 

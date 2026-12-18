@@ -21,9 +21,15 @@ public sealed partial class BootstrapProject
         if (choice.Join)
         {
             if (!checkout.HasFile(choice.Home, sharedFile))
+            {
                 throw new FlowException("The team’s setup is missing here. Check the Home Repo and project in Codex.");
+            }
+
             if (choice.Scope is not null || choice.Name is not null)
+            {
                 throw new FlowException("Use the team’s project name and board from the Home Repo.");
+            }
+
             var shared = register.PreviewJoin(choice.Home, choice.Key, paths);
             await register.CheckPaths(shared, ct);
             var map = shared.Map;
@@ -32,19 +38,37 @@ public sealed partial class BootstrapProject
         }
 
         if (checkout.HasFile(choice.Home, sharedFile))
+        {
             throw new FlowException("This Home Repo already has that project. Join it to use the team’s setup.");
+        }
+
         if (choice.Scope is not { } scope || string.IsNullOrWhiteSpace(choice.Name) || choice.Name.Length > 100)
+        {
             throw new FlowException("Confirm the project name and team board in Codex.");
+        }
+
         Registration.CheckScope(scope);
-        if (choice.Code is null) paths.Add("app", choice.Home);
-        if (paths.Count == 0) throw new FlowException("Choose at least one code repository.");
+        if (choice.Code is null)
+        {
+            paths.Add("app", choice.Home);
+        }
+
+        if (paths.Count == 0)
+        {
+            throw new FlowException("Choose at least one code repository.");
+        }
 
         var home = await Origin(choice.Home, ct);
         var origins = new Dictionary<string, string>();
         foreach (var (key, path) in paths)
+        {
             origins.Add(key, path == choice.Home ? home : await Origin(path, ct));
+        }
+
         if (origins.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count() != paths.Count)
+        {
             throw new FlowException("Two code folders point to the same repository. Select it once.");
+        }
 
         var accessProof = await access.Inspect(scope, [.. origins.Values.Prepend(home).Distinct()], ct);
         var targets = origins.Select(pair => new Target(pair.Key, pair.Value, accessProof.Branches[pair.Value],
@@ -58,13 +82,22 @@ public sealed partial class BootstrapProject
     {
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal)
             || path.StartsWith("//", StringComparison.Ordinal) || path.Any(char.IsControl))
+        {
             throw new FlowException("Select the local folder where you cloned the repository.");
+        }
+
         register.CheckProjectFolder(path);
     }
 
     private async Task<string> Origin(string path, CancellationToken ct)
     {
-        try { return await checkout.Origin(path, ct); }
-        catch (FlowException) { throw new FlowException("Check that Git is installed and the selected folder is a clone with an origin."); }
+        try
+        {
+            return await checkout.Origin(path, ct);
+        }
+        catch (FlowException)
+        {
+            throw new FlowException("Check that Git is installed and the selected folder is a clone with an origin.");
+        }
     }
 }

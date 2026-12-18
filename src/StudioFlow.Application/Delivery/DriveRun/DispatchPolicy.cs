@@ -7,12 +7,23 @@ public static class DispatchPolicy
     public static Run? Next(IReadOnlyList<Run> runs)
     {
         var stop = runs.FirstOrDefault(r => r.ContinuedIn is null && r.Held && r.Interruption == Interruption.Pending);
-        if (stop is not null) return stop;
+        if (stop is not null)
+        {
+            return stop;
+        }
+
         var verify = runs.FirstOrDefault(r => r.ContinuedIn is null && r.ReviewerLocked && (r.CheckReviewer || r.Stage != Stage.Blocked || r.NeedsInitialTurnCheck));
-        if (verify is not null) return verify;
+        if (verify is not null)
+        {
+            return verify;
+        }
         // Recovery may have cleared the active dispatch before an independent
         // reviewer check failed. Only an explicit check or resume can release it.
-        if (runs.Any(r => r.ContinuedIn is null && r.HoldsSlot)) return null;
+        if (runs.Any(r => r.ContinuedIn is null && r.HoldsSlot))
+        {
+            return null;
+        }
+
         return runs.Where(r => r.ContinuedIn is null && !r.Held && !r.ReviewerLocked && (r.InFlight || r.Stage == Stage.Queued))
             .OrderByDescending(r => r.InFlight).ThenBy(r => r.Sequence).ThenBy(r => r.Created).FirstOrDefault();
     }
@@ -37,15 +48,29 @@ public static class DispatchPolicy
              run.Head is null || run.Head != run.RemoteHead || run.Head != run.Pr.Revision ||
              !evidence.WorktreeExists || evidence.Dirty || !evidence.Linked || evidence.Head != run.Head ||
              evidence.RemoteHead != run.Head || evidence.Pr?.Revision != run.Head))
+        {
             throw new FlowException("Verification requires the same clean checkout and linked PR revision. Check the original delivery before resuming.");
+        }
+
         if (!evidence.WorktreeExists && (run.Thread.HasValue || run.BaseRevision is not null
             || evidence.RemoteHead is not null || evidence.Pr is not null))
+        {
             throw new FlowException("The original worktree is missing. Reconcile existing work before resuming.");
+        }
+
         if (run.Pr is not null && evidence.Pr?.Number != run.Pr.Number)
+        {
             throw new FlowException("The original PR cannot be verified. Do not create another PR.");
+        }
+
         if (evidence.Pr?.Status == "active" && !evidence.Linked)
+        {
             throw new FlowException("The existing PR must be linked to the reviewed story. Check its links before resuming.");
+        }
+
         if (run.Thread is null && (evidence.Pr is not null || evidence.RemoteHead is not null || evidence.Dirty))
+        {
             throw new FlowException("Unexpected existing work without its original thread. Check the run before proceeding.");
+        }
     }
 }

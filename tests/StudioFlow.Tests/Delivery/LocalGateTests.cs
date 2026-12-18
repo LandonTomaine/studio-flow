@@ -136,8 +136,16 @@ public sealed class LocalGateTests
         };
         var run = await f.Add();
         await f.Driver.Handle(run.Id, default);
-        if (problem == "dirty") f.Evidence = f.Evidence with { Dirty = true };
-        if (problem == "head") f.Evidence = f.Evidence with { Head = new string('d', 40) };
+        if (problem == "dirty")
+        {
+            f.Evidence = f.Evidence with { Dirty = true };
+        }
+
+        if (problem == "head")
+        {
+            f.Evidence = f.Evidence with { Head = new string('d', 40) };
+        }
+
         await f.Driver.Handle(run.Id, default);
         var result = f.Runs.Get(run.Id);
         Assert.Equal(Stage.Blocked, result.Stage);
@@ -160,8 +168,14 @@ public sealed class LocalGateTests
         var result = f.Runs.Get(run.Id);
         Assert.Equal(allowed, result.LocalPassed);
         Assert.Equal(allowed ? 1 : 0, f.Publications);
-        if (full == run.Validate) Assert.Null(result.FullTest);
-        else if (allowed) Assert.Equal(full, result.FullTest?.Command);
+        if (full == run.Validate)
+        {
+            Assert.Null(result.FullTest);
+        }
+        else if (allowed)
+        {
+            Assert.Equal(full, result.FullTest?.Command);
+        }
     }
 
     [Fact]

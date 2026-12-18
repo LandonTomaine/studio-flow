@@ -13,13 +13,27 @@ internal static class NativeReview
     internal static Dictionary<string, object> Arguments(Run run, Reviewer? requested)
     {
         var args = new Dictionary<string, object> { ["cwd"] = run.Worktree };
-        if (run.Thread is Guid existing) args["threadId"] = existing.ToString("D");
-        else args["ephemeral"] = false;
-        if (requested is null) return args;
+        if (run.Thread is Guid existing)
+        {
+            args["threadId"] = existing.ToString("D");
+        }
+        else
+        {
+            args["ephemeral"] = false;
+        }
+
+        if (requested is null)
+        {
+            return args;
+        }
+
         if (run.Review is not { Restored: false } scope || scope.Prior == Reviewer.Unknown ||
             run.OriginalReviewer != scope.Prior || scope.Thread == Guid.Empty || scope.Thread != run.Thread ||
             scope.Dispatch == Guid.Empty)
+        {
             throw new FlowException("No verified reviewer scope exists for this conversation.");
+        }
+
         args["approvalsReviewer"] = requested switch
         {
             Reviewer.AutoReview when scope.Prior == Reviewer.AutoReview && run.Settings?.Reviewer == Reviewer.User
@@ -44,8 +58,16 @@ internal static class NativeReview
     internal static bool Confirmed(Run run, Reviewer? requested, JsonElement response)
     {
         var actual = Read(response);
-        if (actual == Reviewer.Unknown) return false;
-        if (requested.HasValue) return requested == actual;
+        if (actual == Reviewer.Unknown)
+        {
+            return false;
+        }
+
+        if (requested.HasValue)
+        {
+            return requested == actual;
+        }
+
         return run.ExpectedReviewer == actual || (run.Thread is null && run.ExpectedReviewer == Reviewer.Unknown);
     }
 
@@ -66,7 +88,11 @@ internal static class NativeReview
             _ => "custom policy"
         };
         var sandbox = response.Part("sandbox");
-        if (sandbox.ValueKind == JsonValueKind.Undefined) sandbox = response.Part("sandboxPolicy");
+        if (sandbox.ValueKind == JsonValueKind.Undefined)
+        {
+            sandbox = response.Part("sandboxPolicy");
+        }
+
         var mode = sandbox.Text("type") switch
         {
             "readOnly" => "read-only",
@@ -87,8 +113,15 @@ internal static class NativeReview
     internal static AgentEvent? Event(string method, JsonElement data)
     {
         if (method == "item/autoApprovalReview/started")
+        {
             return new("Native review", "Codex is reviewing this operation.");
-        if (method != "item/autoApprovalReview/completed") return null;
+        }
+
+        if (method != "item/autoApprovalReview/completed")
+        {
+            return null;
+        }
+
         return data.Part("review").Text("status") switch
         {
             "approved" => new("Native review", "Codex Auto-review approved the operation.", Passed: true),

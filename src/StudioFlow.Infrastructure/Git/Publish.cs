@@ -11,7 +11,10 @@ public sealed partial class DeliveryRepository
     {
         if (run.Publisher is null || run.Publication is not { Claimed: true, AccessDenied: false } ||
             !DispatchPolicy.HasPublicationGrant(run))
+        {
             throw new FlowException("A publication turn for this tested commit is required.");
+        }
+
         var (session, actor) = await Connect(project, run, ct);
         await session.PublishChecked(project, run, actor, proof, confirm, ct);
     }
@@ -28,7 +31,10 @@ public sealed partial class DeliveryRepository
             if (!observed.WorktreeExists || observed.Dirty || observed.Head != revision ||
                 observed.Pr is { Status: not "active" } ||
                 observed.RemoteHead != run.Publication.Previous && observed.RemoteHead != revision)
+            {
                 throw new FlowException("The tested worktree, remote or linked PR changed. Inspect the original delivery.");
+            }
+
             return observed;
         }
 
@@ -45,16 +51,28 @@ public sealed partial class DeliveryRepository
             {
                 var result = await ReadRemote(project, run, ct, "push", "--porcelain", "--no-follow-tags",
                     "--recurse-submodules=no", "origin", $"{revision}:{source}");
-                if (result.Code != 0) throw Denied();
+                if (result.Code != 0)
+                {
+                    throw Denied();
+                }
+
                 state = await InspectCandidate();
             }
         }
-        if (state.RemoteHead != revision) throw new FlowException("Azure Repos has not confirmed the tested revision. Check the branch.");
+        if (state.RemoteHead != revision)
+        {
+            throw new FlowException("Azure Repos has not confirmed the tested revision. Check the branch.");
+        }
+
         if (state.Pr is null)
         {
             await confirm();
             state = await InspectCandidate();
-            if (state.RemoteHead != revision) throw new FlowException("The assigned remote changed. Check the branch.");
+            if (state.RemoteHead != revision)
+            {
+                throw new FlowException("The assigned remote changed. Check the branch.");
+            }
+
             if (state.Pr is null)
             {
                 var created = await api.CreatePullRequest(scope, actor.Repo, new
@@ -68,7 +86,9 @@ public sealed partial class DeliveryRepository
                 }, ct);
                 state = await InspectCandidate();
                 if (state.Pr is null || state.Pr.Number != created.Number("pullRequestId") || state.RemoteHead != revision)
+                {
                     throw new FlowException("PR creation was not confirmed. Check the assigned branch and link before resuming.");
+                }
             }
         }
     }
@@ -79,10 +99,17 @@ public sealed partial class DeliveryRepository
         if (!(file.StartsWith("100644 blob ", StringComparison.Ordinal) || file.StartsWith("100755 blob ", StringComparison.Ordinal)) ||
             !file.EndsWith("\t" + proof, StringComparison.Ordinal) ||
             !int.TryParse((await Checkout.Run(run.Worktree, ct, "cat-file", "-s", $"{revision}:{proof}")).Output, out var size) || size <= 0)
+        {
             throw new FlowException("Choose a committed nonempty evidence file at the tested revision.");
+        }
+
         var link = $"{actor.Url}?path={Uri.EscapeDataString("/" + proof)}&version=GC{revision}";
         var evidence = $"Evidence {revision} {link}";
-        if (Demo(evidence, revision) != link) throw new FlowException("Check the acceptance evidence link.");
+        if (Demo(evidence, revision) != link)
+        {
+            throw new FlowException("Check the acceptance evidence link.");
+        }
+
         return evidence;
     }
 
@@ -93,6 +120,8 @@ public sealed partial class DeliveryRepository
         if (rows is not [var latest] || Identity(latest.Part("pushedBy")) != actor.User ||
             latest.Part("refUpdates").ValueKind != System.Text.Json.JsonValueKind.Array ||
             !latest.Rows("refUpdates").Any(r => r.Text("name") == source && r.Text("newObjectId") == revision))
+        {
             throw new FlowException("Cannot verify who pushed this ticket branch. Check the original push before resuming.");
+        }
     }
 }

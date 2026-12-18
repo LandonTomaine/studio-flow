@@ -22,7 +22,10 @@ public sealed class WorkInCodex(AuthorizeStory authority, ReadBoard board, IRuns
     public async Task<DraftResult> Handle(Workspace project, int? feature, int story, int revision, string target, CancellationToken ct)
     {
         Run? Existing() => runs.List().LastOrDefault(r => r.Project == project.Key && r.Story == story);
-        if (Existing() is { } known) return new(known.Id, null);
+        if (Existing() is { } known)
+        {
+            return new(known.Id, null);
+        }
 
         var live = await board.Handle(project, true, ct);
         if (!live.Connected || live.Snapshot is not { } snapshot ||
@@ -30,19 +33,34 @@ public sealed class WorkInCodex(AuthorizeStory authority, ReadBoard board, IRuns
             !child.Deliverable || child.Parent != feature || child.Rev != revision ||
             feature is int parentId && (live.Feature(parentId) is not { } parent ||
                 !CheckPosition.InScope(parent, snapshot.Definition)))
+        {
             throw new FlowException("Refresh Work items and check the ticket on the selected team board.");
-        if (ProjectMembership.TagIssue(project.Key, child) is string issue) throw new FlowException(issue);
+        }
+
+        if (ProjectMembership.TagIssue(project.Key, child) is string issue)
+        {
+            throw new FlowException(issue);
+        }
+
         if (feature is int id && ProjectMembership.TagIssue(project.Key, live.Feature(id)!) is string conflict)
+        {
             throw new FlowException(conflict);
+        }
 
         var (ticket, approved, definition) = await authority.Verify(project, feature, story, target, ct);
         var now = clock.GetUtcNow();
         if (ticket.Rev != revision || Digest.Story(ticket) != Digest.Story(child) || definition.Id != snapshot.Definition.Id ||
             definition.Field != snapshot.Definition.Field || snapshot.At > now.AddSeconds(1) || now - snapshot.At > TimeSpan.FromSeconds(30) ||
             !CheckPosition.InScope(child, definition))
+        {
             throw new FlowException("The ticket or team board changed. Refresh before preparing the text.");
+        }
 
-        if (Existing() is { } started) return new(started.Id, null);
+        if (Existing() is { } started)
+        {
+            return new(started.Id, null);
+        }
+
         var draft = new StoryDraft(RegisterProject.ValidKey(project.Key), feature, ticket.Id, RegisterProject.ValidKey(approved.Name))
         {
             Type = ticket.Type

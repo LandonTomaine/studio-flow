@@ -24,7 +24,11 @@ public sealed partial class TestNames
     // the SDK's portable symbols to distinguish generated partial files.
     private static string? Source(MetadataReader? symbols, MethodInfo method)
     {
-        if (symbols is null) return null;
+        if (symbols is null)
+        {
+            return null;
+        }
+
         var state = method.GetCustomAttribute<AsyncStateMachineAttribute>()?.StateMachineType;
         var body = state?.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? method;
         var handle = (MethodDefinitionHandle)MetadataTokens.EntityHandle(body.MetadataToken);
@@ -43,7 +47,11 @@ public sealed partial class TestNames
     {
         var current = typeof(TestNames).Assembly;
         yield return current;
-        if (manifest is null) yield break;
+        if (manifest is null)
+        {
+            yield break;
+        }
+
         var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var paths = JsonSerializer.Deserialize<string[]>(manifest) ?? [];
         Assert.True(paths.Contains(current.Location, comparer),
@@ -98,7 +106,11 @@ public sealed partial class TestNames
     {
         var problem = Problem("ExampleTests", method);
         Assert.Equal(valid, problem is null);
-        if (valid) return;
+        if (valid)
+        {
+            return;
+        }
+
         Assert.Contains("SFTEST001", problem);
         Assert.Contains("ExampleTests." + method, problem);
         Assert.Contains("X_Should_When", problem);

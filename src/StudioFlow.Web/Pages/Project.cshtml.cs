@@ -26,10 +26,20 @@ public sealed class ProjectModel(Studio studio) : PageModel
     {
         if (!ModelState.IsValid || Request.Form["purpose"].Count != 1 || Request.Form["source"].Count != 1 ||
             Request.Form["feature"].Count > 1 || (source, purpose) is not (("home", "ticket" or "new-feature")
-            or ("tickets", "ticket") or ("features", "new-feature" or "workflow") or ("setup", "setup-story"))) return BadRequest();
+            or ("tickets", "ticket") or ("features", "new-feature" or "workflow") or ("setup", "setup-story")))
+        {
+            return BadRequest();
+        }
+
         var project = studio.Projects.Get(key);
-        try { _ = new ProjectDraft(project.Key, purpose, feature); }
-        catch (FlowException) { return BadRequest(); }
+        try
+        {
+            _ = new ProjectDraft(project.Key, purpose, feature);
+        }
+        catch (FlowException)
+        {
+            return BadRequest();
+        }
         var path = source == "home" ? "" : "/" + source;
         if (feature is int id)
         {
@@ -42,8 +52,15 @@ public sealed class ProjectModel(Studio studio) : PageModel
             path += $"/{id}";
         }
         TempData[$"composer-{key}"] = purpose;
-        if (feature is int selected) TempData[$"feature-{key}"] = selected;
-        else TempData.Remove($"feature-{key}");
+        if (feature is int selected)
+        {
+            TempData[$"feature-{key}"] = selected;
+        }
+        else
+        {
+            TempData.Remove($"feature-{key}");
+        }
+
         return LocalRedirect($"/projects/{project.Key}{path}#project-draft");
     }
 }

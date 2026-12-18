@@ -7,9 +7,17 @@ public sealed partial class StoryHandoff
     public async Task Report(Run run, CancellationToken ct)
     {
         if (run.Policy is null || !run.AllowsStoryWrites || run.Held || run.Stage != Stage.Blocked || run.Blocker is not { } issue ||
-            run.Intent is not null || run.BoardMessage is not null || run.ReviewerLocked) return;
+            run.Intent is not null || run.BoardMessage is not null || run.ReviewerLocked)
+        {
+            return;
+        }
+
         var marker = $"[studio-flow:{run.Id:N}:{issue}]";
-        if (run.Reported.Contains(marker)) return;
+        if (run.Reported.Contains(marker))
+        {
+            return;
+        }
+
         try
         {
             var position = await Read(run, ct);
@@ -31,11 +39,18 @@ public sealed partial class StoryHandoff
                 Blocker.Review => "Review is blocked. Inspect the outstanding review request and confirm the intended scope.",
                 _ => "The local runner could not continue. Inspect the original conversation and repair the reported environment problem before resuming."
             };
-            if (!Reserve(run, new(BoardAction.Comment, position.Story.Rev, marker, run.Head))) return;
+            if (!Reserve(run, new(BoardAction.Comment, position.Story.Rev, marker, run.Head)))
+            {
+                return;
+            }
+
             await updates.Comment(run.Policy.Scope, run.Story, position.Story.Rev, marker, message, link, ct);
             await Reconcile(runs.Get(run.Id), ct);
         }
-        catch (Exception e) when (Expected(e)) { Fail(run, e); }
+        catch (Exception e) when (Expected(e))
+        {
+            Fail(run, e);
+        }
     }
 
     private void Reported(Run run, string marker) =>

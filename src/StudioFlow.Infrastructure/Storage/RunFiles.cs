@@ -11,7 +11,11 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
     public IReadOnlyList<Run> List()
     {
         var folder = files.PathFor("runs");
-        if (!Directory.Exists(folder)) return [];
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
         var runs = Directory.EnumerateFiles(folder, "*.json").Select(path => Path.GetFileNameWithoutExtension(path))
             .Where(name => Guid.TryParseExact(name, "N", out _)).Select(name => Get(Guid.Parse(name))).ToArray();
         var successors = runs.Where(r => r.ContinuesRun.HasValue).ToDictionary(r => r.ContinuesRun!.Value, r => r.Id);
@@ -37,20 +41,31 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
                 || scope.Prior != run.OriginalReviewer || scope.Prior == Reviewer.Unknown
                 || scope.Prior == Reviewer.AutoReview && run.Settings?.Reviewer != Reviewer.User
                 || scope.Prior == run.Settings?.Reviewer))
+        {
             throw new FlowException("Run identity or schema is invalid. Inspect the local state before resuming.");
+        }
+
         if (run.Policy is { } policy)
         {
             _ = policy.Plan.Definitions();
             if (policy.Board == Guid.Empty || string.IsNullOrWhiteSpace(policy.Field) || !Enum.IsDefined(run.Purpose)
                 || run.Intent is { } intent && (!Enum.IsDefined(intent.Action) || intent.Revision <= 0))
+            {
                 throw new FlowException("Check the saved board, dispatch and validation settings before resuming this story.");
+            }
         }
-        if (run.Settings is { } settings) ModelChoice.Validate(settings);
+        if (run.Settings is { } settings)
+        {
+            ModelChoice.Validate(settings);
+        }
+
         if (run.ConfirmedSettings is { } confirmed)
         {
             ModelChoice.Validate(confirmed);
             if (run.Settings is null || confirmed.Model is null || confirmed.Reviewer is null)
+            {
                 throw new FlowException("The saved Codex confirmation is incomplete. Check this run before resuming.");
+            }
         }
         return run;
     }
@@ -60,7 +75,10 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
         using var guard = Acquire("runs/write.lock", true);
         var existing = List();
         if (existing.Any(other => other.Project == run.Project && other.Story == run.Story && other.Stage != Stage.Closed && other.ContinuedIn is null))
+        {
             throw new FlowException("This story already has a run. Open that run to inspect it or resume it explicitly.");
+        }
+
         Save(run with { Sequence = checked(existing.Select(r => r.Sequence).DefaultIfEmpty().Max() + 1) }, false);
     }
 
@@ -69,13 +87,19 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
         using var guard = Acquire("runs/write.lock", true);
         var history = List();
         var current = history.Single(r => r.Id == original.Id);
-        if (current.ContinuedIn is Guid prior) return history.Single(r => r.Id == prior);
+        if (current.ContinuedIn is Guid prior)
+        {
+            return history.Single(r => r.Id == prior);
+        }
+
         if (!current.CanContinueInNewChat || current.LastTurn != original.LastTurn ||
             current.Thread != original.Thread || current.Hold != original.Hold ||
             current.Message != original.Message || current.ScopeHash != original.ScopeHash ||
             history.Any(r => r.Id != current.Id && r.Story == current.Story && r.Project == current.Project &&
                 r.Stage != Stage.Closed && r.ContinuedIn is null))
+        {
             throw new FlowException("The ticket changed. Reopen the latest run before continuing.");
+        }
 
         var id = Guid.NewGuid();
         var next = new Run(id, current.Project, current.Feature, current.Story, current.Title, current.Target,
@@ -101,10 +125,17 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
         using var guard = Acquire("runs/write.lock", true);
         var prior = Get(id);
         var next = change(prior);
-        if (next == prior) return prior;
+        if (next == prior)
+        {
+            return prior;
+        }
+
         if (prior.CodexDelivery && prior.Stage != Stage.Queued && next.Stage == Stage.Queued &&
             List().Any(r => r.ContinuesRun == prior.Id))
+        {
             throw new FlowException("This ticket already continued in a new chat.");
+        }
+
         if (next.Id != prior.Id || next.Project != prior.Project || next.Story != prior.Story || next.Feature != prior.Feature
             || next.TicketType != prior.TicketType
             || next.Branch != prior.Branch || next.Worktree != prior.Worktree || next.Remote != prior.Remote
@@ -120,7 +151,10 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
             || (prior.Review is { } previous && next.Review != previous && next.Review != (previous with { Restored = true })
                 && !NewTicketAttempt(prior, next))
             || (prior.Pr is not null && next.Pr?.Number != prior.Pr.Number))
+        {
             throw new FlowException("A run cannot change its identity, worktree, settings, original thread or PR.");
+        }
+
         Save(next, true);
         return next;
     }
@@ -148,8 +182,13 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
             return false;
         }
         catch (IOException error) when ((error.HResult & 0xffff) == (OperatingSystem.IsWindows() ? 32 : 11))
-        { return true; }
-        catch (IOException) { return false; }
+        {
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
     }
 
     public Heartbeat? Heartbeat() => LocalFiles.Optional<Heartbeat>(files.PathFor("runner/status.json"));
@@ -167,8 +206,14 @@ public sealed class RunFiles(LocalFiles files) : IRunnerFiles
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         for (int attempt = 0; ; attempt++)
         {
-            try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException) when (retry && attempt < 100) { Thread.Sleep(15); }
+            try
+            {
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException) when (retry && attempt < 100)
+            {
+                Thread.Sleep(15);
+            }
             catch (IOException)
             {
                 throw new FlowException(retry ? "Local run state is busy. Try again." : "A runner already owns this local execution slot.");

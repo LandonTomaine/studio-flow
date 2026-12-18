@@ -21,18 +21,39 @@ public static class Command
         info.RedirectStandardError = info.RedirectStandardOutput = info.RedirectStandardInput = true;
         info.FileName = executable == "git" ? Locate("git") ?? throw new FlowException("Install Git on PATH.") : executable;
         info.StandardOutputEncoding = System.Text.Encoding.UTF8;
-        if (cwd is not null) info.WorkingDirectory = cwd;
-        foreach (var argument in args) info.ArgumentList.Add(argument);
+        if (cwd is not null)
+        {
+            info.WorkingDirectory = cwd;
+        }
+
+        foreach (var argument in args)
+        {
+            info.ArgumentList.Add(argument);
+        }
+
         if (executable == "git")
+        {
             foreach (var key in info.Environment.Keys.ToArray())
+            {
                 if (key.StartsWith("GIT_TRACE", StringComparison.OrdinalIgnoreCase) ||
                     key.StartsWith("GIT_CONFIG_KEY_", StringComparison.OrdinalIgnoreCase) ||
                     key.StartsWith("GIT_CONFIG_VALUE_", StringComparison.OrdinalIgnoreCase) ||
                     key.ToUpperInvariant() is "GIT_CURL_VERBOSE" or "GIT_ASKPASS" or "GIT_CONFIG_COUNT" or "GIT_CONFIG_PARAMETERS"
                         or "GIT_DIR" or "GIT_WORK_TREE" or "GIT_COMMON_DIR" or "GIT_INDEX_FILE" or "GIT_EXEC_PATH" or "GIT_OBJECT_DIRECTORY")
+                {
                     info.Environment.Remove(key);
+                }
+            }
+        }
+
         if (environment is not null)
-            foreach (var (key, value) in environment) info.Environment[key] = value;
+        {
+            foreach (var (key, value) in environment)
+            {
+                info.Environment[key] = value;
+            }
+        }
+
         info.Environment["GIT_TERMINAL_PROMPT"] = "0";
         info.Environment["GCM_INTERACTIVE"] = "never";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -50,7 +71,11 @@ public static class Command
         }
         catch (OperationCanceledException)
         {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
             ct.ThrowIfCancellationRequested();
             throw new FlowException($"{Path.GetFileName(executable)} timed out. Check the local tool and connection.");
         }

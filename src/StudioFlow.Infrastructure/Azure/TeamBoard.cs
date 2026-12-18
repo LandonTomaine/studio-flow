@@ -25,11 +25,18 @@ public sealed class TeamBoard(AzureQueries queries, TimeProvider clock) : ITeamB
         foreach (var group in ids.Chunk(200))
         {
             var rows = (await queries.Batch(scope, group, ct)).Rows();
-            if (rows.Length != group.Length) throw new FlowException("The team query returned a partial result. Try another sync.");
+            if (rows.Length != group.Length)
+            {
+                throw new FlowException("The team query returned a partial result. Try another sync.");
+            }
+
             foreach (var row in rows)
             {
                 var ticket = await Parse(scope, board, row, prCache, ct);
-                if (CheckPosition.InScope(ticket, board)) tickets.Add(ticket);
+                if (CheckPosition.InScope(ticket, board))
+                {
+                    tickets.Add(ticket);
+                }
             }
         }
         return new Snapshot(board, tickets.ToArray(), clock.GetUtcNow());
@@ -54,7 +61,10 @@ public sealed class TeamBoard(AzureQueries queries, TimeProvider clock) : ITeamB
 
     private static async Task<T> Guard<T>(Func<Task<T>> read)
     {
-        try { return await read(); }
+        try
+        {
+            return await read();
+        }
         catch (Exception ex) when (ex is KeyNotFoundException or FormatException or InvalidOperationException
             or JsonException or ArgumentException or OverflowException)
         {
@@ -70,10 +80,17 @@ public sealed class TeamBoard(AzureQueries queries, TimeProvider clock) : ITeamB
         var iterationTask = queries.Get(scope, work + "teamsettings/iterations?api-version=7.1", ct);
         await Task.WhenAll(boardTask, areaTask, iterationTask);
         var b = await boardTask;
-        if (b.Need("name") != scope.Board) throw new FlowException("The returned board differs from the configured Stories board.");
+        if (b.Need("name") != scope.Board)
+        {
+            throw new FlowException("The returned board differs from the configured Stories board.");
+        }
+
         var field = b.Part("fields").Part("columnField").Need("referenceName");
         if (!field.StartsWith("WEF_", StringComparison.Ordinal) || !field.EndsWith("_Kanban.Column", StringComparison.Ordinal))
+        {
             throw new FlowException("The team-specific board column field is unavailable.");
+        }
+
         var columns = b.Rows("columns").Select(c => new Column(c.GetProperty("id").GetGuid(), c.Need("name"),
             c.Part("stateMappings").Text("User Story"))
         {
@@ -83,7 +100,10 @@ public sealed class TeamBoard(AzureQueries queries, TimeProvider clock) : ITeamB
         var areas = (await areaTask).Rows("values");
         var area = areas.FirstOrDefault(a => a.Text("value")?.Equals(scope.Area, StringComparison.OrdinalIgnoreCase) == true);
         if (area.ValueKind != JsonValueKind.Object)
+        {
             throw new FlowException("The selected area is not configured for this team. Check the team area paths.");
+        }
+
         var sprints = (await iterationTask).Rows();
         var active = sprints.Where(i => i.Part("attributes").Text("timeFrame") == "current").ToArray();
         string? current = active.Length == 1 ? active[0].Need("path") : null;
@@ -91,11 +111,17 @@ public sealed class TeamBoard(AzureQueries queries, TimeProvider clock) : ITeamB
             ? current ?? throw new FlowException("The team needs one current iteration. Choose a named sprint or all iterations.")
             : scope.Iteration;
         if (chosen != "*" && !sprints.Any(i => string.Equals(i.Text("path"), chosen, StringComparison.OrdinalIgnoreCase)))
+        {
             throw new FlowException("The selected iteration is not configured for this team.");
+        }
+
         string? note = current is null ? "No single current sprint is set." : null;
         var mapped = columns.Any(c => c.Name == "Sign-off" || (c.Name == "Sign Off" && c.Id == scope.SignOffColumnId));
         if (!mapped || !columns.Any(c => c.Name == "Build") || !columns.Any(c => c.Name == "Validate"))
+        {
             note = "Check the board mapping for Build, Validate and Sign-off. " + string.Join(", ", columns.Select(c => c.Name));
+        }
+
         return new(b.GetProperty("id").GetGuid(), field, columns, area.Need("value"),
             area.Part("includeChildren").ValueKind == JsonValueKind.True, chosen, current, note)
         {
@@ -111,7 +137,10 @@ public sealed class TeamBoard(AzureQueries queries, TimeProvider clock) : ITeamB
     {
         var fields = row.GetProperty("fields");
         if (!fields.Need("System.TeamProject").Equals(scope.Project, StringComparison.OrdinalIgnoreCase))
+        {
             throw new FlowException("Work item belongs to another Azure DevOps project.");
+        }
+
         var attachments = new List<Attachment>();
         var prs = new List<PullRequest>();
         var tests = new List<int>();
@@ -123,20 +152,37 @@ public sealed class TeamBoard(AzureQueries queries, TimeProvider clock) : ITeamB
                 var url = rel.Need("url");
                 var name = rel.Part("attributes").Text("name");
                 var kind = rel.Need("rel");
-                if (kind == "AttachedFile" && name is not null) attachments.Add(new(name, url));
+                if (kind == "AttachedFile" && name is not null)
+                {
+                    attachments.Add(new(name, url));
+                }
+
                 if (int.TryParse(url.Split('/').Last(), out var id))
                 {
-                    if (kind == "System.LinkTypes.Hierarchy-Reverse") parent = id;
-                    if (kind == "Microsoft.VSTS.Common.TestedBy-Forward") tests.Add(id);
+                    if (kind == "System.LinkTypes.Hierarchy-Reverse")
+                    {
+                        parent = id;
+                    }
+
+                    if (kind == "Microsoft.VSTS.Common.TestedBy-Forward")
+                    {
+                        tests.Add(id);
+                    }
                 }
                 if (cache is null || kind != "ArtifactLink" || !url.StartsWith("vstfs:///Git/PullRequestId/", StringComparison.OrdinalIgnoreCase))
+                {
                     continue;
+                }
+
                 if (!cache.TryGetValue(url, out var pr))
                 {
                     var parts = Uri.UnescapeDataString(url).Split('/');
                     if (parts.Length < 3 || !Guid.TryParse(parts[^3], out var project)
                         || !Guid.TryParse(parts[^2], out var repo) || !int.TryParse(parts[^1], out var number))
+                    {
                         throw new FlowException("Cannot verify a linked Azure Repos PR.");
+                    }
+
                     var root = $"https://dev.azure.com/{Uri.EscapeDataString(scope.Organization)}/{project}";
                     var data = await queries.Get(scope, $"{root}/_apis/git/repositories/{repo}/pullrequests/{number}?api-version=7.1", ct);
                     pr = new(data.Part("repository").Need("name"), number, data.Need("title"), data.Need("status"),

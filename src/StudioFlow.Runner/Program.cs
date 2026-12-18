@@ -2,14 +2,21 @@ using StudioFlow.Application.Projects;
 using StudioFlow.Infrastructure;
 
 using var stop = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    stop.Cancel();
+};
 if (args is ["--publish", var runId, var dispatch, var proof])
 {
     try
     {
         if (!Guid.TryParseExact(runId, "D", out var run) || !Guid.TryParseExact(dispatch, "D", out var attempt) ||
             !Guid.TryParseExact(Environment.GetEnvironmentVariable("CODEX_THREAD_ID"), "D", out var thread))
+        {
             throw new FlowException("Use the publication command only in the assigned Codex turn.");
+        }
+
         using var client = new Studio();
         await client.Publish.Handle(run, attempt, thread, Environment.CurrentDirectory, proof, stop.Token);
         Console.WriteLine("Verified the assigned branch and linked open PR. The runner will reconcile the result.");
@@ -38,7 +45,10 @@ if (args.Length != 0)
         Console.Error.WriteLine("Usage: StudioFlow.Runner [--auto-review-run RUN-ID | --terminal-run RUN-ID]");
         return 2;
     }
-    if (args[0] == "--start") reservation = id;
+    if (args[0] == "--start")
+    {
+        reservation = id;
+    }
     else if (args[0] == "--terminal-run")
     {
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
@@ -48,7 +58,10 @@ if (args.Length != 0)
         }
         terminalRun = id;
     }
-    else reviewRun = id;
+    else
+    {
+        reviewRun = id;
+    }
 }
 using var studio = new Studio(terminalRun: terminalRun);
 try
@@ -58,10 +71,20 @@ try
     {
         var selected = studio.Runs.Get(selectedId);
         if (selected.Held || selected.Stage == StudioFlow.Application.Delivery.Stage.Closed)
+        {
             throw new FlowException("The supplied run is held or closed. No reviewer was selected.");
+        }
+
         if (terminalRun.HasValue && selected.Settings?.Reviewer == StudioFlow.Application.Delivery.Reviewer.AutoReview)
+        {
             throw new FlowException("This ticket was queued with Auto-review. A terminal cannot replace its saved reviewer.");
-        if (reviewRun.HasValue) studio.Drive.SelectAutoReview(selected);
+        }
+
+        if (reviewRun.HasValue)
+        {
+            studio.Drive.SelectAutoReview(selected);
+        }
+
         var reviewer = terminalRun.HasValue ? "User at this terminal" : "Codex Auto-review for one delivery attempt";
         Console.WriteLine($"{reviewer} requested for #{selected.Story} only, run {selected.Id:D}. Native policies still apply.");
     }
@@ -76,17 +99,33 @@ try
     {
         do
         {
-            if (execution is { IsCompleted: true }) { await execution; execution = null; }
-            if (poll is { IsCompleted: true }) { await poll; poll = null; recovering = false; }
+            if (execution is { IsCompleted: true })
+            {
+                await execution;
+                execution = null;
+            }
+            if (poll is { IsCompleted: true })
+            {
+                await poll;
+                poll = null;
+                recovering = false;
+            }
             var now = DateTimeOffset.UtcNow;
             var step = ownership.Tick(execution is not null, poll is not null, now - lastPoll >= TimeSpan.FromSeconds(2), recovering);
-            if (step.Exit) break;
+            if (step.Exit)
+            {
+                break;
+            }
+
             if (step.Poll)
             {
                 lastPoll = now;
                 poll = studio.Reviews.Poll(ct);
             }
-            if (step.Start is Guid next) execution = studio.Drive.Handle(next, ct);
+            if (step.Start is Guid next)
+            {
+                execution = studio.Drive.Handle(next, ct);
+            }
         } while (await timer.WaitForNextTickAsync(ct));
     }
     finally
@@ -96,5 +135,12 @@ try
     }
     return 0;
 }
-catch (OperationCanceledException) when (stop.IsCancellationRequested) { return 0; }
-catch (FlowException e) { Console.Error.WriteLine(e.Message); return 2; }
+catch (OperationCanceledException) when (stop.IsCancellationRequested)
+{
+    return 0;
+}
+catch (FlowException e)
+{
+    Console.Error.WriteLine(e.Message);
+    return 2;
+}

@@ -19,7 +19,10 @@ public sealed record SetupGuide(Workspace Project, IReadOnlyDictionary<string, R
     {
         var targets = new Dictionary<string, Readiness>();
         foreach (var target in project.Map.Targets)
+        {
             targets.Add(target.Name, await studio.Readiness.Handle(project, target.Name, ct));
+        }
+
         return new(project, targets);
     }
 }

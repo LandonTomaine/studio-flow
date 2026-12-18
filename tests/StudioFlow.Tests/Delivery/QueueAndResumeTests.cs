@@ -139,11 +139,30 @@ public sealed class QueueAndResumeTests
 
     private static void Change(RunnerFixture f, string condition)
     {
-        if (condition == "moved") f.Pilot.Story = f.Pilot.Story with { Column = "Refinement" };
-        if (condition == "unavailable") f.Pilot.Unavailable = true;
-        if (condition == "stale") f.Pilot.Stale = true;
-        if (condition == "scope") f.Pilot.Story = f.Pilot.Story with { Criteria = "Different work" };
-        if (condition == "workflow") f.Pilot.WorkflowAvailable = false;
+        if (condition == "moved")
+        {
+            f.Pilot.Story = f.Pilot.Story with { Column = "Refinement" };
+        }
+
+        if (condition == "unavailable")
+        {
+            f.Pilot.Unavailable = true;
+        }
+
+        if (condition == "stale")
+        {
+            f.Pilot.Stale = true;
+        }
+
+        if (condition == "scope")
+        {
+            f.Pilot.Story = f.Pilot.Story with { Criteria = "Different work" };
+        }
+
+        if (condition == "workflow")
+        {
+            f.Pilot.WorkflowAvailable = false;
+        }
     }
 
     [Fact]

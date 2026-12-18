@@ -8,7 +8,10 @@ public sealed partial class ControlRun
     {
         var original = runs.Get(id);
         if (original.Project != workspace.Key || !original.CanContinueInNewChat)
+        {
             throw new FlowException("Finish the manual Codex work before continuing in Studio Flow.");
+        }
+
         await authority.Recheck(workspace, original, ct);
         return runs.AddContinuation(original, clock.GetUtcNow());
     }

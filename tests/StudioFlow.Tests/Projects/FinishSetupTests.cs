@@ -30,7 +30,11 @@ public sealed partial class FinishSetupTests : IDisposable
         {
             Assert.Equal(Pilot.Scope, scope);
             Assert.Equal(Pilot.Remote, target.Remote);
-            if (Offline) throw new FlowException("Cannot verify the PR checks.");
+            if (Offline)
+            {
+                throw new FlowException("Cannot verify the PR checks.");
+            }
+
             return Task.FromResult(Ids);
         }
     }
@@ -50,8 +54,15 @@ public sealed partial class FinishSetupTests : IDisposable
         await Git("commit", "-m", "Starter");
         var target = Pilot.Work.Map.Targets[0] with { Validate = "", Delivery = null };
         var first = new Workspace(Pilot.Work.Map with { Targets = [target] }, Repo, new() { ["app"] = Repo });
-        if (existing) app.Projects.Save(first); // A pre-upgrade registration has no local progress.
-        else await app.Register.Handle(first, default);
+        if (existing)
+        {
+            app.Projects.Save(first); // A pre-upgrade registration has no local progress.
+        }
+        else
+        {
+            await app.Register.Handle(first, default);
+        }
+
         if (deliveryDrafts)
         {
             var draftMap = Path.Join(Repo, "studioflow/projects/old-key.json");

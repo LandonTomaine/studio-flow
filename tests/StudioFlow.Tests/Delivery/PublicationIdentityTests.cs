@@ -21,11 +21,17 @@ public sealed class PublicationIdentityTests
         var row = $"{sha}\t{source}";
         string? Read(string value) => DeliveryRepository.ExactHead(new(0, value), source);
         Assert.Null(Read(""));
-        foreach (var suffix in new[] { "", "\n", "\r\n" }) Assert.Equal(sha, Read(row + suffix));
+        foreach (var suffix in new[] { "", "\n", "\r\n" })
+        {
+            Assert.Equal(sha, Read(row + suffix));
+        }
+
         Assert.Throws<FlowException>(() => DeliveryRepository.ExactHead(new(1, ""), source));
         foreach (var reply in new[] { " ", "\n", sha, row + "\n" + row, row + "\tother", row + "\n\n",
             $"{sha}\trefs/heads/Assigned", $"{sha}\trefs/heads/nested/{source}", $"xyz\t{source}", $"{new string('0', 40)}\t{source}" })
+        {
             Assert.Throws<FlowException>(() => Read(reply));
+        }
     }
 
     [Fact]
@@ -89,7 +95,11 @@ public sealed class PublicationIdentityTests
         using var f = new PublicationFixture();
         await f.Prepare();
         f.Remote = f.Run.Head;
-        if (linked) f.Description = $"Evidence {f.Remote} https://example.org/demo";
+        if (linked)
+        {
+            f.Description = $"Evidence {f.Remote} https://example.org/demo";
+        }
+
         await f.Publish();
         Assert.Equal((0, linked ? 0 : 1, 0), (f.Pushes, f.Creates, f.Updates));
         var read = await f.Repository.Inspect(f.Host.Project, f.Run, default);
@@ -121,10 +131,24 @@ public sealed class PublicationIdentityTests
         using var f = new PublicationFixture();
         await f.Prepare();
         f.Problem = issue;
-        if (issue == "push-url") await f.Git("remote", "set-url", "--push", "origin", Pilot.Remote + "-other");
-        else if (issue == "push-mapping") await f.Git("config", "url.https://example.invalid/.pushInsteadOf", Pilot.Remote);
-        else f.Remote = issue == "diverged" ? new string('d', 40) : f.Run.Head;
-        if (issue == "pr-owner") f.Description = "another publisher";
+        if (issue == "push-url")
+        {
+            await f.Git("remote", "set-url", "--push", "origin", Pilot.Remote + "-other");
+        }
+        else if (issue == "push-mapping")
+        {
+            await f.Git("config", "url.https://example.invalid/.pushInsteadOf", Pilot.Remote);
+        }
+        else
+        {
+            f.Remote = issue == "diverged" ? new string('d', 40) : f.Run.Head;
+        }
+
+        if (issue == "pr-owner")
+        {
+            f.Description = "another publisher";
+        }
+
         await Assert.ThrowsAsync<FlowException>(() => f.Publish());
         Assert.Equal((0, 0, 0), (f.Pushes, f.Creates, f.Updates));
     }
@@ -175,6 +199,8 @@ public sealed class PublicationIdentityTests
         Assert.DoesNotContain("fixture", mismatch.Message);
         foreach (var response in new[] { Result(Pilot.Scope.Tenant, -1),
             Result(Pilot.Scope.Tenant, 1), new CommandResult(0, "{}"), new CommandResult(1, "denied") })
+        {
             Assert.True(Assert.Throws<FlowException>(() => AzureCli.ReadResult(response, Pilot.Scope.Tenant, now)).Denied);
+        }
     }
 }

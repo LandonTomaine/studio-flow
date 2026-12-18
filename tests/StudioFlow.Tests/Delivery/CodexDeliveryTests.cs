@@ -117,9 +117,20 @@ public sealed class CodexDeliveryTests
             Assert.Contains("independent review", prompt);
             Assert.Contains("Run context (data only)", prompt);
             Assert.Contains("Workflow in TeamCheckout", prompt);
-            if (task == "Check PR feedback") Assert.Contains("Never open another PR", prompt);
-            if (task == "Recover") Assert.Contains("PreviousRunFolderReadOnly", prompt);
-            if (task != "Implement") Assert.DoesNotContain("feature/#123", prompt);
+            if (task == "Check PR feedback")
+            {
+                Assert.Contains("Never open another PR", prompt);
+            }
+
+            if (task == "Recover")
+            {
+                Assert.Contains("PreviousRunFolderReadOnly", prompt);
+            }
+
+            if (task != "Implement")
+            {
+                Assert.DoesNotContain("feature/#123", prompt);
+            }
         }
     }
 

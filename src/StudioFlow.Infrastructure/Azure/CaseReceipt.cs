@@ -16,24 +16,46 @@ public static class CaseReceipt
             || row.Part("relations").ValueKind != JsonValueKind.Array
             || !row.Rows("relations").Any(r => r.Text("rel") == "Microsoft.VSTS.Common.TestedBy-Reverse"
                 && r.Text("url")?.EndsWith($"/workItems/{draft.StoryId}", StringComparison.OrdinalIgnoreCase) == true))
+        {
             return false;
+        }
+
         var xml = fields.Text("Microsoft.VSTS.TCM.Steps");
-        if (string.IsNullOrWhiteSpace(xml)) return false;
+        if (string.IsNullOrWhiteSpace(xml))
+        {
+            return false;
+        }
+
         try
         {
             var root = Parse(xml);
             var steps = root.Elements().ToArray();
-            if (root.Name != "steps" || steps.Length != 1 || steps[0].Name != "step") return false;
+            if (root.Name != "steps" || steps.Length != 1 || steps[0].Name != "step")
+            {
+                return false;
+            }
+
             var values = steps[0].Elements("parameterizedString").ToArray();
-            if (values.Length != 2) return false;
+            if (values.Length != 2)
+            {
+                return false;
+            }
+
             return Same(values[0].Value, draft.Steps) && Same(values[1].Value, draft.Expected);
         }
-        catch (XmlException) { return false; }
+        catch (XmlException)
+        {
+            return false;
+        }
     }
 
     private static bool Same(string actual, string expected)
     {
-        if (actual == expected) return true;
+        if (actual == expected)
+        {
+            return true;
+        }
+
         var fragment = Parse($"<root>{actual}</root>");
         return fragment.Descendants().All(e => e.Name.LocalName.ToLowerInvariant() is "div" or "p" or "span")
             && fragment.Value == expected;

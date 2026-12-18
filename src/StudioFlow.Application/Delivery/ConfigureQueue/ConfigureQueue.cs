@@ -44,24 +44,39 @@ public sealed class ConfigureQueue(IQueuePreferences preferences, ICodexModels m
             ModelChoice.Verify(current, available);
             return new(current, available, problem);
         }
-        catch (FlowException e) { return new(current, available, e.Message); }
+        catch (FlowException e)
+        {
+            return new(current, available, e.Message);
+        }
     }
 
     public async Task<QueueSettings> Resolve(QueueSettings? ticket, CancellationToken ct, QueueSettings? expectedDefaults = null)
     {
         // A complete override stands alone, including when the saved model is no longer available.
         if (expectedDefaults is null && ticket is not null && ModelChoice.Complete(ticket))
+        {
             return await Verify(ticket, ct);
+        }
 
         var saved = preferences.Read();
         if (expectedDefaults is not null && (ticket is not null || saved != expectedDefaults))
+        {
             throw DefaultsChanged();
+        }
+
         var choice = ticket ?? saved;
         if (userDefaultsOnly && ticket is not null)
+        {
             choice = new(ticket.Model ?? saved.Model, ticket.Effort ?? (ticket.Model is null || ticket.Model == saved.Model ? saved.Effort : null),
                 ticket.Reviewer ?? saved.Reviewer);
+        }
+
         var verified = await Verify(choice, ct);
-        if (expectedDefaults is not null && preferences.Read() != expectedDefaults) throw DefaultsChanged();
+        if (expectedDefaults is not null && preferences.Read() != expectedDefaults)
+        {
+            throw DefaultsChanged();
+        }
+
         return verified;
 
         static FlowException DefaultsChanged() => new("User defaults changed. Review the updated settings before queueing.");
@@ -79,9 +94,15 @@ public sealed class ConfigureQueue(IQueuePreferences preferences, ICodexModels m
     {
         ModelChoice.Validate(choice);
         if (userDefaultsOnly && !ModelChoice.Complete(choice))
+        {
             throw new FlowException("Save user defaults in Project settings or choose a model, reasoning level and reviewer for this ticket.");
+        }
+
         if (choice.Model is not null || choice.Reviewer is not null)
+        {
             ModelChoice.Verify(choice, await Refresh(ct));
+        }
+
         return choice;
     }
 

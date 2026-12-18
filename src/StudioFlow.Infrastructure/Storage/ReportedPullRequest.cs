@@ -22,7 +22,10 @@ public sealed record ReportedPullRequest(int Number, string Url)
         if (run is not { CodexDelivery: true, Stage: Stage.Blocked, UnconfirmedTurn: false } ||
             run.CodexReport is DeliveryReport.WaitingPublish or DeliveryReport.Ready || run.Project != workspace.Key ||
             run.Policy?.Scope != workspace.Map.Scope ||
-            !workspace.Map.Targets.Any(t => t.Name == run.Target && t.Remote == run.Remote)) return null;
+            !workspace.Map.Targets.Any(t => t.Name == run.Target && t.Remote == run.Remote))
+        {
+            return null;
+        }
 
         return ReadReceipt(files, workspace, run);
     }
@@ -34,9 +37,16 @@ public sealed record ReportedPullRequest(int Number, string Url)
         {
             var path = files?.PathFor($"worktrees/{run.Id:N}/delivery-receipt.json")
                 ?? LocalFiles.Under(run.Worktree, "delivery-receipt.json");
-            if (Path.GetDirectoryName(path) != run.Worktree || !File.Exists(path)) return null;
+            if (Path.GetDirectoryName(path) != run.Worktree || !File.Exists(path))
+            {
+                return null;
+            }
+
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            if (stream.Length > 16_384) return null;
+            if (stream.Length > 16_384)
+            {
+                return null;
+            }
             // Read a bounded snapshot of this run's receipt, not chat text or arbitrary links.
             var bytes = new byte[(int)stream.Length];
             stream.ReadExactly(bytes);
@@ -52,19 +62,30 @@ public sealed record ReportedPullRequest(int Number, string Url)
                 branch is not null && run.CompletedDispatch is Guid completed && completed != dispatch ||
                 run.Review is { } review && review.Dispatch != dispatch ||
                 receipt.Text("repo") is not string remote || receipt.Text("pr") is not { Length: < 2048 } url)
+            {
                 return null;
+            }
 
             var (name, _) = DeliveryRepository.Repo(workspace, run.Remote);
-            if (!DeliveryRepository.Repo(workspace, remote).Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return null;
+            if (!DeliveryRepository.Repo(workspace, remote).Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
             var prefix = $"{workspace.Map.Scope.Url}/_git/{Uri.EscapeDataString(name)}/pullrequest/";
             if (!url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
                 !int.TryParse(url.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ||
-                number <= 0) return null;
+                number <= 0)
+            {
+                return null;
+            }
 
             // Construct the destination from the registered Azure scope and numeric PR.
             return new(number, prefix + number.ToString(CultureInfo.InvariantCulture));
         }
         catch (Exception e) when (e is FlowException or IOException or UnauthorizedAccessException or JsonException or ArgumentException)
-        { return null; }
+        {
+            return null;
+        }
     }
 }

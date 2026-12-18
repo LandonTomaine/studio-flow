@@ -28,7 +28,11 @@ public static partial class CompletionHook
     public static object Respond(string data, JsonElement input)
     {
         if (BootstrapChat.FindCheckout() is not { } app || Path.GetRelativePath(app, Environment.CurrentDirectory) != "." ||
-            !Path.IsPathFullyQualified(data) || !Directory.Exists(data)) return new { };
+            !Path.IsPathFullyQualified(data) || !Directory.Exists(data))
+        {
+            return new { };
+        }
+
         return Respond(new LocalFiles(data), app, input);
     }
 
@@ -36,7 +40,11 @@ public static partial class CompletionHook
     {
         if (input.Text("cwd") is not { } cwd || !Path.IsPathFullyQualified(cwd) || Path.GetRelativePath(app, cwd) != "." ||
             !Guid.TryParseExact(input.Text("session_id"), "D", out var thread) || thread == Guid.Empty ||
-            !Guid.TryParseExact(input.Text("turn_id"), "D", out var turn) || turn == Guid.Empty) return new { };
+            !Guid.TryParseExact(input.Text("turn_id"), "D", out var turn) || turn == Guid.Empty)
+        {
+            return new { };
+        }
+
         var path = Location(files, thread);
         var store = new ProjectFiles(files);
         var previous = LocalFiles.Optional<Session>(path);
@@ -46,39 +54,59 @@ public static partial class CompletionHook
             if (match.Success && int.TryParse(match.Groups[3].Value, out var story))
             {
                 var parent = match.Groups[2];
-                if (parent.Success && !int.TryParse(parent.Value, out _)) return new { };
+                if (parent.Success && !int.TryParse(parent.Value, out _))
+                {
+                    return new { };
+                }
+
                 var draft = new StoryDraft(match.Groups[1].Value, parent.Success ? int.Parse(parent.Value) : null,
                     story, match.Groups[4].Value)
                 { Type = match.Groups["type"].Value };
                 if (previous is not null && previous.Story != draft)
+                {
                     return new { decision = "block", reason = "Use a new local conversation for a different ticket." };
+                }
+
                 if (previous is null && File.Exists(files.PathFor($"projects/{draft.Project}.json")))
                 {
                     var project = store.Get(draft.Project);
                     if (Enabled(project, draft.Target))
+                    {
                         LocalFiles.Write(path, new Session(draft, turn.ToString(), Settings(project)), overwrite: false);
+                    }
                 }
             }
             if (previous is not null && previous.Turn != turn.ToString())
+            {
                 LocalFiles.Write(path, previous with { Turn = turn.ToString(), Failed = false });
+            }
+
             return new { };
         }
 
         if (previous is null || input.Text("hook_event_name") != "Stop" ||
             input.Text("last_assistant_message")?.TrimStart().StartsWith("Ready for review", StringComparison.OrdinalIgnoreCase) != true)
+        {
             return new { };
+        }
 
         try
         {
             var project = store.Get(previous.Story.Project);
             if (previous.Turn == turn.ToString() && previous.Settings == Settings(project) &&
                 Enabled(project, previous.Story.Target) && previous.Passed is { Count: > 0 } result &&
-                result.Current(project.TargetPath(previous.Story.Target))) return new { };
+                result.Current(project.TargetPath(previous.Story.Target)))
+            {
+                return new { };
+            }
         }
         catch (Exception e) when (e is FlowException or IOException or UnauthorizedAccessException) { /* Missing proof stays blocked. */ }
 
         if (input.Part("stop_hook_active").ValueKind != JsonValueKind.False)
+        {
             return new { @continue = false, stopReason = Halt, systemMessage = Halt };
+        }
+
         return new { decision = "block", reason = (previous.Failed ? "The last fast check failed. " : "") + Retry };
     }
 }

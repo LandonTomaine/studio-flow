@@ -22,13 +22,19 @@ public sealed class FeatureFilesStore(LocalFiles local, Checkout checkout) : IFe
         foreach (string name in Workflow.Required.Keys.Append(Workflow.StoryDraft))
         {
             string path = Home(project, id, name);
-            if (File.Exists(path)) docs[name] = LocalFiles.ReadText(path);
+            if (File.Exists(path))
+            {
+                docs[name] = LocalFiles.ReadText(path);
+            }
         }
         var cases = LocalFiles.Optional<CaseDraft[]>(Home(project, id, "cases.json")) ?? [];
         if (cases.Any(c => c is null || string.IsNullOrWhiteSpace(c.Title) || string.IsNullOrWhiteSpace(c.Steps)
             || string.IsNullOrWhiteSpace(c.Expected) || c.ExistingId <= 0 || !RegisterProject.SafeRelative(c.Key))
             || cases.DistinctBy(c => c.Key).Count() != cases.Length)
+        {
             throw new FlowException("Give every draft case a unique key, title, steps and expected result.");
+        }
+
         return new(shared, pending, docs, cases, LocalFiles.Optional<string[]>(Local(project, id, "selection.json")) ?? [],
             LocalFiles.Optional<string>(Local(project, id, "activity.json")));
     }
@@ -44,7 +50,11 @@ public sealed class FeatureFilesStore(LocalFiles local, Checkout checkout) : IFe
 
     public void Prepare(Workspace project, Checkpoint checkpoint)
     {
-        if (checkpoint.PublicationPending) throw new FlowException("Required publication is still pending.");
+        if (checkpoint.PublicationPending)
+        {
+            throw new FlowException("Required publication is still pending.");
+        }
+
         LocalFiles.Write(Home(project, checkpoint.Feature, "checkpoint.json"), checkpoint);
         File.Delete(Local(project, checkpoint.Feature, "approval.json"));
     }
@@ -53,7 +63,11 @@ public sealed class FeatureFilesStore(LocalFiles local, Checkout checkout) : IFe
 
     public void Activity(Workspace project, int id, string message)
     {
-        if (message.Length > 280 || message.Any(char.IsControl)) throw new FlowException("Use a short, single-line activity summary.");
+        if (message.Length > 280 || message.Any(char.IsControl))
+        {
+            throw new FlowException("Use a short, single-line activity summary.");
+        }
+
         LocalFiles.Write(Local(project, id, "activity.json"), message);
     }
 

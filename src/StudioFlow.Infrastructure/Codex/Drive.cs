@@ -10,10 +10,17 @@ public sealed partial class AppServer
     internal static string PublicationCommand(Run run, string directory)
     {
         if (!DispatchPolicy.HasPublicationGrant(run) || run.Publication is not { Claimed: false, AccessDenied: false } ||
-            run.Publisher is null) throw new FlowException("The scoped publication grant is missing.");
+            run.Publisher is null)
+        {
+            throw new FlowException("The scoped publication grant is missing.");
+        }
+
         var executable = Path.Join(directory, OperatingSystem.IsWindows() ? "StudioFlow.Runner.exe" : "StudioFlow.Runner");
         if (!File.Exists(executable) || executable.Any(char.IsControl) || executable.Contains('\''))
+        {
             throw new FlowException("Check the installed Studio Flow runner path before publication.");
+        }
+
         var prefix = OperatingSystem.IsWindows() ? "& " : "";
         return $"Replace only the final path with the committed repo-relative proof file.\n{prefix}'{executable}' --publish {run.Id:D} {run.Dispatch:D} 'docs/demo.md'";
     }
@@ -33,19 +40,32 @@ public sealed partial class AppServer
 
     public async Task<Outcome> Drive(Run run, string input, Func<AgentEvent, Task> onEvent, Func<bool> held, CancellationToken ct)
     {
-        if (held()) return new("cancelled");
+        if (held())
+        {
+            return new("cancelled");
+        }
+
         var thread = run.Thread ?? throw new FlowException("No saved Codex thread.");
         // A connection used to inspect or interrupt a turn can never start one.
         var confirmed = executionThread;
         executionThread = null;
         if (confirmed is null || confirmed.Id != thread || !confirmed.ReviewerConfirmed || confirmed.Busy)
+        {
             throw new FlowException("Reconnect this idle Codex thread and verify its reviewer before starting a turn.");
+        }
+
         confirmed.RequireVerifiedSandbox();
         if (run.Purpose == Purpose.Publish)
+        {
             input += "\n" + PublicationCommand(run, AppContext.BaseDirectory);
+        }
+
         var response = await Request("turn/start", CodexModels.Turn(run, input), ct);
         if (response.Part("turn").Text("id") is not { Length: > 0 } turn)
+        {
             throw new FlowException("Codex did not identify the new turn. Check the original conversation before resuming.");
+        }
+
         await onEvent(new("Turn", "Codex started the scoped turn.", turn));
         var events = new ActivityStream(thread, turn, run.Worktree, run.CodexDelivery);
         DateTimeOffset? interruptAt = null;
@@ -60,12 +80,23 @@ public sealed partial class AppServer
                 await onEvent(new("Control", "Requested interruption of the runner-owned turn. Awaiting Codex confirmation."));
             }
             if (interruptAt.HasValue && DateTimeOffset.UtcNow - interruptAt.Value > TimeSpan.FromSeconds(20))
+            {
                 return new("uncertain", "Codex did not confirm interruption. Inspect the original thread.");
+            }
+
             reader ??= early.Count > 0 ? Task.FromResult(early.Dequeue()) : Read(ct);
-            if (await Task.WhenAny(reader, Task.Delay(240, ct)) != reader) continue;
+            if (await Task.WhenAny(reader, Task.Delay(240, ct)) != reader)
+            {
+                continue;
+            }
+
             var message = await reader;
             reader = null;
-            if (message.Text("method") is not string method) continue;
+            if (message.Text("method") is not string method)
+            {
+                continue;
+            }
+
             var data = message.Part("params");
             if (message.Part("id").ValueKind != JsonValueKind.Undefined)
             {
@@ -102,29 +133,50 @@ public sealed partial class AppServer
                 await onEvent(new("Permission", $"No permission granted for {operation}."));
                 continue;
             }
-            if (data.Text("threadId") != thread.ToString("D")) continue;
+            if (data.Text("threadId") != thread.ToString("D"))
+            {
+                continue;
+            }
+
             if (method == "turn/completed" && data.Part("turn").Text("id") == turn)
             {
                 var result = data.Part("turn");
                 var error = result.Part("error").Text("message");
                 if (result.Text("status") is not { Length: > 0 } status)
+                {
                     throw new FlowException("Codex did not report the final turn status. Check the original conversation.");
+                }
+
                 await onEvent(new("Turn status", $"Codex reported {status}."));
                 return new(status, permissionNeeded ?? (error is null ? null : VisibleActivity.Clean(error)));
             }
-            if (data.Text("turnId") != turn) continue;
+            if (data.Text("turnId") != turn)
+            {
+                continue;
+            }
+
             if (run.CodexDelivery && method == "item/completed" &&
                 data.Part("item") is var report && report.Text("type") == "agentMessage" &&
                 report.Text("phase") != "commentary" && report.Text("text") is { } text &&
                 DeliveryResult(text) is { } statusReport)
+            {
                 await onEvent(new("Delivery report", statusReport.ToString(), turn));
+            }
+
             if (NativeReview.Event(method, data) is { } review)
             {
-                if (review.Passed == false) permissionNeeded = review.Text;
+                if (review.Passed == false)
+                {
+                    permissionNeeded = review.Text;
+                }
+
                 await onEvent(review);
                 continue;
             }
-            foreach (var item in events.Receive(method, data)) await onEvent(item);
+            foreach (var item in events.Receive(method, data))
+            {
+                await onEvent(item);
+            }
         }
         ct.ThrowIfCancellationRequested();
         return new("cancelled");

@@ -17,22 +17,36 @@ public sealed partial class RegisterProject(IProjects projects, ICheckout checko
     public static void CheckMap(ProjectMap map)
     {
         if (map.Schema != 1 || map.Scope is null || string.IsNullOrWhiteSpace(map.Name) || map.Name.Length > 100)
+        {
             throw new FlowException("Expected a named Studio Flow project with schema 1.");
+        }
+
         ValidKey(map.Key);
         CheckScope(map.Scope);
         if (!ValidRemote(map.HomeRemote) || !BranchName(map.Trunk))
+        {
             throw new FlowException("Supply the exact credential-free Home Repo remote and trunk branch.");
+        }
+
         if (map.Targets is not { Length: > 0 } || map.Targets.Any(t => t is null)
             || map.Targets.Select(t => t.Name).Distinct().Count() != map.Targets.Length)
+        {
             throw new FlowException("Supply at least one target and use distinct target names.");
+        }
+
         foreach (var t in map.Targets)
         {
             ValidKey(t.Name);
             _ = t.Delivery?.Definitions();
             if (!ValidRemote(t.Remote) || !BranchName(t.Branch))
+            {
                 throw new FlowException($"Check the exact remote and base branch for {t.Name}.");
+            }
+
             if (!string.IsNullOrWhiteSpace(t.Workflow) && !SafeRelative(t.Workflow))
+            {
                 throw new FlowException("Workflow paths must stay inside the checkout.");
+            }
         }
     }
 
@@ -41,7 +55,9 @@ public sealed partial class RegisterProject(IProjects projects, ICheckout checko
         if (s.Tenant == Guid.Empty || new[] { s.Organization, s.Project, s.Team, s.Board, s.Area, s.Iteration }
                 .Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 320 || x.Any(char.IsControl)
                     || x.Split('\\').Any(segment => segment is "" or "." or "..") || x.IndexOfAny(['/', '?', '#', '\'']) >= 0))
+        {
             throw new FlowException("Configure the organization, project, team, board, area, iteration and Entra tenant.");
+        }
     }
 
     public static bool BranchName(string? name) => !string.IsNullOrWhiteSpace(name)
@@ -62,9 +78,16 @@ public sealed partial class RegisterProject(IProjects projects, ICheckout checko
         CheckProjectFolder(home);
         var map = projects.Shared(home, ValidKey(key));
         CheckMap(map);
-        if (map.Key != key) throw new FlowException("The selected shared config belongs to another project.");
+        if (map.Key != key)
+        {
+            throw new FlowException("The selected shared config belongs to another project.");
+        }
+
         foreach (var target in map.Targets.Where(t => t.Remote == map.HomeRemote))
+        {
             paths.TryAdd(target.Name, home);
+        }
+
         return new Workspace(map, home, paths);
     }
 
@@ -82,34 +105,52 @@ public sealed partial class RegisterProject(IProjects projects, ICheckout checko
     public void CheckAvailable(string key)
     {
         if (projects.List().Any(p => p.Key == key))
+        {
             throw new FlowException("This project is already on this computer. Open it from Local projects.");
+        }
     }
 
     internal void CheckProjectFolder(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+        {
             throw new FlowException("Choose the full path of a local project checkout.");
+        }
+
         if (appFolder is not null && Path.GetRelativePath(appFolder, path) == "." ||
             checkout.HasFile(path, "Studio Flow.exe") && checkout.HasFile(path, "StudioFlow.Web.dll") ||
             checkout.HasFile(path, "StudioFlow.slnx") && checkout.HasFile(path, "src/StudioFlow.Web/StudioFlow.Web.csproj"))
+        {
             throw new FlowException("That folder runs Studio Flow. Choose your team’s Home or code repo instead.");
+        }
     }
 
     public async Task CheckPaths(Workspace candidate, CancellationToken ct)
     {
         CheckProjectFolder(candidate.Home);
         foreach (var path in candidate.Directories.Values.Where(p => !string.IsNullOrWhiteSpace(p)))
+        {
             CheckProjectFolder(path);
+        }
+
         var map = candidate.Map;
         if (candidate.Directories.Keys.Any(k => !map.Targets.Any(t => t.Name == k)))
+        {
             throw new FlowException("Supply paths only for the target keys in the project map.");
+        }
+
         if (await checkout.Origin(candidate.Home, ct) != map.HomeRemote)
+        {
             throw new FlowException("Home origin must match the exact configured Git remote.");
+        }
+
         foreach (var target in map.Targets)
         {
             string path = candidate.TargetPath(target.Name);
             if (!string.IsNullOrEmpty(path) && await checkout.Origin(path, ct) != target.Remote)
+            {
                 throw new FlowException($"The checkout for {target.Name} has a different origin.");
+            }
         }
     }
 }

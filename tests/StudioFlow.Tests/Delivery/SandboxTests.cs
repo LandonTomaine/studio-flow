@@ -137,16 +137,55 @@ public sealed class SandboxTests
             ["approvalPolicy"] = cause == "unknown-approval" ? "future" : "on-request",
             ["sandbox"] = sandbox
         };
-        if (cause == "missing") settings.Remove("sandbox");
-        if (cause == "duplicate") settings.Add("Sandbox", sandbox);
-        if (cause == "conflict") settings.Add("sandboxPolicy", new { type = "dangerFullAccess" });
-        if (cause == "case-conflict") settings.Add("SandboxPolicy", new { type = "dangerFullAccess" });
-        if (cause == "unverified-profile") settings.Add("activePermissionProfile", new { id = "custom" });
-        if (cause == "wrong-profile") settings.Add("activePermissionProfile", new { id = ":read-only" });
-        if (cause == "extended-profile") settings.Add("activePermissionProfile", new { id = ":workspace", extends = "custom" });
-        if (cause == "unexpected-profile-field") settings.Add("activePermissionProfile", new { id = ":workspace", extra = true });
-        if (cause == "unsupported-approval") settings["approvalPolicy"] = new { granular = new { rules = true } };
-        if (cause == "missing-approval") settings.Remove("approvalPolicy");
+        if (cause == "missing")
+        {
+            settings.Remove("sandbox");
+        }
+
+        if (cause == "duplicate")
+        {
+            settings.Add("Sandbox", sandbox);
+        }
+
+        if (cause == "conflict")
+        {
+            settings.Add("sandboxPolicy", new { type = "dangerFullAccess" });
+        }
+
+        if (cause == "case-conflict")
+        {
+            settings.Add("SandboxPolicy", new { type = "dangerFullAccess" });
+        }
+
+        if (cause == "unverified-profile")
+        {
+            settings.Add("activePermissionProfile", new { id = "custom" });
+        }
+
+        if (cause == "wrong-profile")
+        {
+            settings.Add("activePermissionProfile", new { id = ":read-only" });
+        }
+
+        if (cause == "extended-profile")
+        {
+            settings.Add("activePermissionProfile", new { id = ":workspace", extends = "custom" });
+        }
+
+        if (cause == "unexpected-profile-field")
+        {
+            settings.Add("activePermissionProfile", new { id = ":workspace", extra = true });
+        }
+
+        if (cause == "unsupported-approval")
+        {
+            settings["approvalPolicy"] = new { granular = new { rules = true } };
+        }
+
+        if (cause == "missing-approval")
+        {
+            settings.Remove("approvalPolicy");
+        }
 
         var result = NativeSandbox.Read(JsonSerializer.SerializeToElement(settings), worktree);
 

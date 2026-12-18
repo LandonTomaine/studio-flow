@@ -60,7 +60,10 @@ public sealed class TicketsModel(Studio studio) : PageModel
         Workspace = studio.Projects.Get(key);
         preview = studio.PreviewQueue(Workspace);
         if (!Request.Headers.ContainsKey("X-StudioFlow-Live") && TempData[$"story-draft-{key}"] is string draft)
+        {
             Draft = JsonSerializer.Deserialize<StoryDraft>(draft);
+        }
+
         ViewData["Workspace"] = Workspace;
         ViewData["Tab"] = ViewData["Title"] = "Work items";
         Filter = WorkItemFilters.Status(filter);
@@ -86,14 +89,28 @@ public sealed class TicketsModel(Studio studio) : PageModel
         {
             Repos = await SetupGuide.Check(studio, Workspace, ct);
             if (RunnerEnabled && RunnerCanQueue && Repos.Targets.Values.Any(r => r.Ready))
+            {
                 Menu = await studio.QueueDefaults.Show(ct, liveUpdate: Request.Headers.ContainsKey("X-StudioFlow-Live"));
+            }
         }
     }
     public async Task<IActionResult> OnPostQueueAsync(string key, int story, int revision, string target, CancellationToken ct)
     {
-        if (!RunnerEnabled) return BadRequest(ControlRunner.Disabled);
-        if (!RunnerCanQueue) return BadRequest(ControlRunner.StartFirst);
-        if (!ModelState.IsValid || story <= 0 || revision <= 0 || string.IsNullOrWhiteSpace(target)) return BadRequest();
+        if (!RunnerEnabled)
+        {
+            return BadRequest(ControlRunner.Disabled);
+        }
+
+        if (!RunnerCanQueue)
+        {
+            return BadRequest(ControlRunner.StartFirst);
+        }
+
+        if (!ModelState.IsValid || story <= 0 || revision <= 0 || string.IsNullOrWhiteSpace(target))
+        {
+            return BadRequest();
+        }
+
         try
         {
             var (ticket, defaults) = QueueForm.ReadTicket(await Request.ReadFormAsync(ct));
@@ -102,7 +119,11 @@ public sealed class TicketsModel(Studio studio) : PageModel
         }
         catch (FlowException e)
         {
-            if (e.SetupStep is null) TempData["Notice"] = e.Message;
+            if (e.SetupStep is null)
+            {
+                TempData["Notice"] = e.Message;
+            }
+
             return LocalRedirect($"/projects/{key}/tickets#item-{story}");
         }
     }
@@ -110,7 +131,10 @@ public sealed class TicketsModel(Studio studio) : PageModel
         CancellationToken ct)
     {
         if (!ModelState.IsValid || feature is <= 0 || story <= 0 || revision <= 0)
+        {
             return BadRequest();
+        }
+
         if (string.IsNullOrWhiteSpace(target))
         {
             TempData["Notice"] = $"Choose a code repo for #{story} before starting.";
@@ -119,7 +143,11 @@ public sealed class TicketsModel(Studio studio) : PageModel
         try
         {
             var result = await studio.Interactive.Handle(studio.Projects.Get(key), feature, story, revision, target, ct);
-            if (result.ExistingRun is Guid run) return LocalRedirect($"/projects/{key}/runs/{run:D}");
+            if (result.ExistingRun is Guid run)
+            {
+                return LocalRedirect($"/projects/{key}/runs/{run:D}");
+            }
+
             TempData[$"story-draft-{key}"] = JsonSerializer.Serialize(result.Draft);
             return LocalRedirect($"/projects/{key}/tickets#story-draft");
         }
@@ -137,7 +165,11 @@ public sealed class TicketsModel(Studio studio) : PageModel
         Workspace = studio.Projects.Get(key);
         var registered = await studio.Board.Handle(Workspace, true, ct);
         ViewScope = WorkItemFilters.Browse(Workspace.Map.Scope, registered.Snapshot?.Definition, area, iteration);
-        if (ViewScope != Workspace.Map.Scope) await studio.Board.Handle(BrowsingWorkspace(), true, ct);
+        if (ViewScope != Workspace.Map.Scope)
+        {
+            await studio.Board.Handle(BrowsingWorkspace(), true, ct);
+        }
+
         return RedirectToPage("/Work/Tickets", new { key, filter = WorkItemFilters.Status(filter), area = ViewScope.Area, iteration = ViewScope.Iteration });
     }
 }

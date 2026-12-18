@@ -56,12 +56,24 @@ public sealed class DemoPublishingTests
                 Assert.Equal("application/octet-stream", request.Content!.Headers.ContentType!.MediaType);
                 Assert.Equal(Proof, await request.Content.ReadAsByteArrayAsync(ct));
                 Uploads++;
-                if (Issue == "lost") throw new HttpRequestException();
-                if (Issue == "denied") return new(HttpStatusCode.Forbidden);
-                if (Issue == "duplicate-id") return new(HttpStatusCode.Created)
+                if (Issue == "lost")
                 {
-                    Content = new StringContent($$"""{"id":"{{Guid.NewGuid()}}","id":"{{Attachment}}"}""")
-                };
+                    throw new HttpRequestException();
+                }
+
+                if (Issue == "denied")
+                {
+                    return new(HttpStatusCode.Forbidden);
+                }
+
+                if (Issue == "duplicate-id")
+                {
+                    return new(HttpStatusCode.Created)
+                    {
+                        Content = new StringContent($$"""{"id":"{{Guid.NewGuid()}}","id":"{{Attachment}}"}""")
+                    };
+                }
+
                 return new(HttpStatusCode.Created)
                 {
                     Content = JsonContent.Create(new
@@ -85,13 +97,25 @@ public sealed class DemoPublishingTests
                     ops[1].GetProperty("path").GetString(), value.GetProperty("rel").GetString(), value.GetProperty("url").GetString()));
                 Assert.Contains(Attachment.ToString(), File.ReadAllText(Directory.GetFiles(Path.Join(fixture.Folder, "demos"), "*.json").Single()));
                 Links++;
-                if (Issue == "stale") return new(HttpStatusCode.Conflict);
-                if (Issue != "missing") fixture.Pilot.Story = ticket with
+                if (Issue == "stale")
                 {
-                    Rev = ticket.Rev + 1,
-                    Attachments = [new("demo notes.txt", Url + "?fileName=demo%20notes.txt")]
-                };
-                if (Issue == "interrupted") throw new HttpRequestException();
+                    return new(HttpStatusCode.Conflict);
+                }
+
+                if (Issue != "missing")
+                {
+                    fixture.Pilot.Story = ticket with
+                    {
+                        Rev = ticket.Rev + 1,
+                        Attachments = [new("demo notes.txt", Url + "?fileName=demo%20notes.txt")]
+                    };
+                }
+
+                if (Issue == "interrupted")
+                {
+                    throw new HttpRequestException();
+                }
+
                 return new(HttpStatusCode.OK);
             }
             Assert.Equal(HttpMethod.Get, request.Method);
@@ -132,8 +156,15 @@ public sealed class DemoPublishingTests
         var url = foreign ? azure.Url.Replace("dev.azure.com", "example.invalid") : azure.Url;
         f.Pilot.Story = f.Pilot.Story with { Attachments = [new("demo notes.txt", url)] };
 
-        if (foreign) await Assert.ThrowsAsync<FlowException>(() => azure.Publish());
-        else Assert.StartsWith(azure.Url, await azure.Publish());
+        if (foreign)
+        {
+            await Assert.ThrowsAsync<FlowException>(() => azure.Publish());
+        }
+        else
+        {
+            Assert.StartsWith(azure.Url, await azure.Publish());
+        }
+
         Assert.Equal((0, 0, foreign ? 0 : 1), (azure.Uploads, azure.Links, azure.Downloads));
     }
 

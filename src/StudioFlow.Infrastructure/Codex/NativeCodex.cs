@@ -15,9 +15,15 @@ public sealed class NativeCodex : INativeCodex
 
     public void Open(Guid thread)
     {
-        if (thread == Guid.Empty) throw new FlowException("No original conversation is registered.");
+        if (thread == Guid.Empty)
+        {
+            throw new FlowException("No original conversation is registered.");
+        }
+
         if (!TryLaunch($"codex://threads/{thread:D}"))
+        {
             throw new FlowException("The native Codex link could not open. Check the desktop app and copy the original thread ID.");
+        }
     }
 
     internal static bool TryLaunch(string link)

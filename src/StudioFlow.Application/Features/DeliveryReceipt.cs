@@ -27,7 +27,11 @@ public sealed record DeliveryReceipt(int Story, string Repository, int PullReque
     public static DeliveryReceipt[] ForHandoff(Workspace project, int feature, BoardView live,
         IEnumerable<ReviewedStory> stories, DeliveryReceipt[] shared, IReadOnlyList<Run> local, IFeatureFiles? files = null)
     {
-        if (!live.Connected || live.Snapshot is null) throw new FlowException("Check the live board before handoff.");
+        if (!live.Connected || live.Snapshot is null)
+        {
+            throw new FlowException("Check the live board before handoff.");
+        }
+
         var results = new List<DeliveryReceipt>();
         foreach (var story in stories)
         {
@@ -42,7 +46,10 @@ public sealed record DeliveryReceipt(int Story, string Repository, int PullReque
                     || run.Pr is not { Status: "active" } pr || run.Tested is not { Passed: true } tested
                     || run.Policy is not null && (!run.VerifiedHandoff || run.Policy.Plan != target.Delivery)
                     || run.Target != story.Target || run.ScopeHash != story.ScopeHash || run.Remote != target.Remote)
+                {
                     throw new FlowException($"Verify the linked PR and clean tested revision for story {story.Id} first.");
+                }
+
                 proof = new(story.Id, pr.Repository, pr.Number, tested.Revision, tested.Command, tested.At)
                 {
                     Review = run.Policy is { } policy ? new(run.Branch, run.Base, policy.Board, policy.Field,
@@ -53,18 +60,27 @@ public sealed record DeliveryReceipt(int Story, string Repository, int PullReque
             {
                 var check = files?.Checked(project, feature, story.Id);
                 if (run is not null)
+                {
                     RequireReady(project, story, target, run, live.Snapshot.Definition);
+                }
+
                 if (check is not null || run is not null)
                 {
                     if (check is null || check.Run != run?.Id || check.ScopeHash != story.ScopeHash || check.Remote != target.Remote ||
                         check.Passed is not { Review.CurrentDemo: true } tested || tested.Story != story.Id ||
                         run is not null && tested.TestedAt < run.Created)
+                    {
                         throw new FlowException($"Run check-delivery for the current PR and tested commit of story {story.Id}.");
+                    }
+
                     proof = tested;
                 }
             }
             if (proof is null || proof.Command != target.Validate || !proof.Matches(live, feature))
+            {
                 throw new FlowException($"The tested revision and open PR must match the current link for story {story.Id}.");
+            }
+
             results.Add(proof);
         }
         return results.ToArray();
@@ -79,6 +95,8 @@ public sealed record DeliveryReceipt(int Story, string Repository, int PullReque
             run.Target != story.Target || run.ScopeHash != story.ScopeHash || run.Remote != target.Remote ||
             run.Base != target.Branch || run.Validate != target.Validate || run.Policy is not { } policy ||
             policy.Scope != project.Map.Scope || policy.Plan != target.Delivery || !policy.Matches(board))
+        {
             throw new FlowException($"Finish the current run and verify the approved scope of story {story.Id}.");
+        }
     }
 }

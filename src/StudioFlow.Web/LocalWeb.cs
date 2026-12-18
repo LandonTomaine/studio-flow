@@ -17,7 +17,11 @@ public static class LocalWeb
             ContentRootPath = Directory.GetCurrentDirectory()
         });
         var port = Port;
-        if (port is < 1024 or > 65535) throw new ArgumentException("Choose an unprivileged port from 1024 through 65535.");
+        if (port is < 1024 or > 65535)
+        {
+            throw new ArgumentException("Choose an unprivileged port from 1024 through 65535.");
+        }
+
         builder.WebHost.ConfigureKestrel(server =>
         {
             server.AddServerHeader = false;
@@ -44,7 +48,10 @@ public static class LocalWeb
             headers["Referrer-Policy"] = "same-origin";
             headers.CacheControl = "no-cache, no-store";
             headers.Pragma = "no-cache";
-            try { await next(); }
+            try
+            {
+                await next();
+            }
             catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }
             catch (FlowException e) when (!context.Response.HasStarted)
             {

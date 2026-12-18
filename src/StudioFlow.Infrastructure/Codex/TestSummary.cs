@@ -21,13 +21,29 @@ public sealed partial class TestSummary
     {
         foreach (var line in output.EnumerateLines())
         {
-            if (passed == 0) return;
+            if (passed == 0)
+            {
+                return;
+            }
+
             var value = line.Trim();
-            if (value.Length is 0 or > 1024) continue;
+            if (value.Length is 0 or > 1024)
+            {
+                continue;
+            }
+
             var text = value.ToString();
-            if (EmptyOrFailed().IsMatch(text)) { passed = 0; return; }
+            if (EmptyOrFailed().IsMatch(text))
+            {
+                passed = 0;
+                return;
+            }
             var match = Summary().Match(text);
-            if (!match.Success) continue;
+            if (!match.Success)
+            {
+                continue;
+            }
+
             bool wrapped = match.Groups["wrapper"].Success;
             int total = passed ?? 0;
             if (!int.TryParse(match.Groups["n"].Value, out int n) || n <= 0 ||
@@ -36,21 +52,35 @@ public sealed partial class TestSummary
                 passed = 0;
                 return;
             }
-            if (wrapped) wrapper = n;
-            else passed = total + n;
+            if (wrapped)
+            {
+                wrapper = n;
+            }
+            else
+            {
+                passed = total + n;
+            }
         }
     }
 
     public int? Result(string? aggregate)
     {
-        if (string.IsNullOrWhiteSpace(aggregate)) return Total;
+        if (string.IsNullOrWhiteSpace(aggregate))
+        {
+            return Total;
+        }
+
         int? count = Count(aggregate);
         return Total is null || count == Total ? count : null;
     }
 
     public static int? Count(string? output)
     {
-        if (string.IsNullOrWhiteSpace(output) || output.Length > 1_000_000) return null;
+        if (string.IsNullOrWhiteSpace(output) || output.Length > 1_000_000)
+        {
+            return null;
+        }
+
         var summary = new TestSummary();
         summary.Observe(output);
         return summary.Total;

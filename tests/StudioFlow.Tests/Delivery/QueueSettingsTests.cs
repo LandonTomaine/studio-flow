@@ -176,10 +176,26 @@ public sealed class QueueSettingsTests
     public async Task QueueSettings_ShouldKeepOneIdleThread_WhenConfirmationFails(string mismatch)
     {
         using var f = new RunnerFixture();
-        if (mismatch == "effort") f.WrongEffort = "medium";
-        if (mismatch == "model") f.WrongModel = "alpha";
-        if (mismatch == "reviewer") f.UnexpectedChoice = Reviewer.User;
-        if (mismatch == "unknown") f.UnexpectedChoice = Reviewer.Unknown;
+        if (mismatch == "effort")
+        {
+            f.WrongEffort = "medium";
+        }
+
+        if (mismatch == "model")
+        {
+            f.WrongModel = "alpha";
+        }
+
+        if (mismatch == "reviewer")
+        {
+            f.UnexpectedChoice = Reviewer.User;
+        }
+
+        if (mismatch == "unknown")
+        {
+            f.UnexpectedChoice = Reviewer.Unknown;
+        }
+
         var id = (await f.Add(Auto)).Id;
         await f.Deliver(id);
         var saved = f.Runs.Get(id);
@@ -190,6 +206,9 @@ public sealed class QueueSettingsTests
         Assert.Equal(0, f.Turns);
         Assert.Null(DispatchPolicy.Next(f.Runs.List()));
         Assert.NotNull(saved.Message);
-        if (mismatch == "unknown") Assert.True(saved.ReviewerLocked);
+        if (mismatch == "unknown")
+        {
+            Assert.True(saved.ReviewerLocked);
+        }
     }
 }

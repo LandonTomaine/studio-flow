@@ -20,13 +20,17 @@ public sealed class PublishStory(IRuns runs, IProjects projects, AuthorizeStory 
     {
         if (!RegisterProject.SafeRelative(proof) || proof.Length > 300 || proof.Contains('\\') ||
             !proof.All(c => char.IsAsciiLetterOrDigit(c) || "/-_. ".Contains(c)))
+        {
             throw new FlowException("Choose one committed repo-relative demo or acceptance evidence file.");
+        }
 
         var run = runs.Get(id);
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!string.Equals(Path.TrimEndingDirectorySeparator(directory), run.Worktree, comparison) || thread == Guid.Empty ||
             run.Thread != thread || run.Dispatch != dispatch || run.Publisher is not { Length: 64 })
+        {
             throw new FlowException("Use only the assigned Studio Flow worktree and its original publication turn.");
+        }
 
         var project = projects.Get(run.Project);
         var turn = run.ActiveTurn;
@@ -42,7 +46,9 @@ public sealed class PublishStory(IRuns runs, IProjects projects, AuthorizeStory 
                 current.Settings?.Reviewer is Reviewer chosen && current.ExpectedReviewer != chosen && current.Review is not { Restored: false } ||
                 current.Publication is not { AccessDenied: false } grant || grant.Claimed != claimed ||
                 !DispatchPolicy.HasPublicationGrant(current))
+            {
                 throw new FlowException("The original runner, turn or unused publication grant could not be verified. Check the current run.");
+            }
         }
 
         // Claim once under the same local writer lease used by pause and takeover.

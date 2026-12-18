@@ -9,12 +9,18 @@ internal static class NativeSandbox
 {
     internal static FileSandbox Read(JsonElement settings, string worktree, bool notification = false)
     {
-        if (!UniqueObject(settings)) return FileSandbox.Unverified;
+        if (!UniqueObject(settings))
+        {
+            return FileSandbox.Unverified;
+        }
+
         var property = notification ? "sandboxPolicy" : "sandbox";
         var sandbox = settings.Part(property);
         if (!UniqueObject(sandbox) || HasConflictingPolicy(settings, notification) ||
             !SameDirectory(settings.Text("cwd"), worktree) || !KnownApproval(settings.Part("approvalPolicy")))
+        {
             return FileSandbox.Unverified;
+        }
 
         var mode = sandbox.Text("type") switch
         {
@@ -23,10 +29,21 @@ internal static class NativeSandbox
             "workspaceWrite" => FileSandbox.WorkspaceWrite,
             _ => FileSandbox.Unverified
         };
-        if (mode == FileSandbox.Unverified) return mode;
+        if (mode == FileSandbox.Unverified)
+        {
+            return mode;
+        }
+
         if (mode == FileSandbox.FullAccess)
+        {
             return sandbox.GetPropertyCount() == 1 ? mode : FileSandbox.Unverified;
-        if (!CompatibleProfile(settings.Part("activePermissionProfile"), mode)) return FileSandbox.Unverified;
+        }
+
+        if (!CompatibleProfile(settings.Part("activePermissionProfile"), mode))
+        {
+            return FileSandbox.Unverified;
+        }
+
         foreach (var field in sandbox.EnumerateObject())
         {
             var valid = field.Name switch
@@ -39,7 +56,10 @@ internal static class NativeSandbox
                         SameDirectory(root.GetString(), worktree)),
                 _ => false
             };
-            if (!valid) return FileSandbox.Unverified;
+            if (!valid)
+            {
+                return FileSandbox.Unverified;
+            }
         }
         return mode;
     }
@@ -70,8 +90,15 @@ internal static class NativeSandbox
     private static bool KnownApproval(JsonElement policy)
     {
         if (policy.ValueKind == JsonValueKind.String)
+        {
             return policy.GetString() is "untrusted" or "on-request" or "never";
-        if (!UniqueObject(policy) || policy.GetPropertyCount() != 1) return false;
+        }
+
+        if (!UniqueObject(policy) || policy.GetPropertyCount() != 1)
+        {
+            return false;
+        }
+
         var flags = policy.Part("granular");
         return UniqueObject(flags) && flags.TryGetProperty("mcp_elicitations", out _) &&
             flags.TryGetProperty("rules", out _) && flags.TryGetProperty("sandbox_approval", out _) &&

@@ -59,7 +59,11 @@ public sealed class NativeReviewTests
             run with { Pending = ["new"] }, run with { Dispatch = run.Review.Dispatch },
             run with { Thread = Guid.NewGuid() }, run with { ActiveTurn = "one" },
             run with { Review = run.Review with { Restored = true } }
-        }) Assert.Throws<FlowException>(() => NativeReview.Arguments(invalid, Reviewer.AutoReview));
+        })
+        {
+            Assert.Throws<FlowException>(() => NativeReview.Arguments(invalid, Reviewer.AutoReview));
+        }
+
         var reset = NativeReview.Arguments(run with { Hold = Hold.TakenOver }, Reviewer.User);
         Assert.Equal(3, reset.Count);
         Assert.Equal("user", reset["approvalsReviewer"]);

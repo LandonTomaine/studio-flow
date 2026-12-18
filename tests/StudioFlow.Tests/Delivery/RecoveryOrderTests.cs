@@ -70,7 +70,10 @@ public sealed class RecoveryOrderTests
         await a.Watch.Recover(default);
         Assert.Equal(first.Id, Next().Id);
         if (loseConfirmation)
+        {
             a.Reply = (_, requested) => requested ?? Reviewer.AutoReview;
+        }
+
         await a.Driver.Handle(first.Id, default);
         if (loseConfirmation)
         {
@@ -117,7 +120,10 @@ public sealed class RecoveryOrderTests
             Assert.True(recovered.Review!.Restored);
             Assert.Equal(lost.Dispatch, recovered.Review.Dispatch);
             // Recover, inspect, request the original reviewer, confirm independently.
-            if (!loseConfirmation) Assert.Equal([null, null, Reviewer.User, null], a.Requests.Skip(connections));
+            if (!loseConfirmation)
+            {
+                Assert.Equal([null, null, Reviewer.User, null], a.Requests.Skip(connections));
+            }
         }
         a.Page = a.Current(CheckState.Pending);
         a.Advance();
@@ -170,7 +176,11 @@ public sealed class RecoveryOrderTests
         Assert.Null(saved.Dispatch);
         Assert.NotNull(saved.LastTurn);
         Assert.False(saved.Review!.Restored);
-        if (!owned) f.LastAssignment = "Another dispatch";
+        if (!owned)
+        {
+            f.LastAssignment = "Another dispatch";
+        }
+
         await f.Driver.Handle(run.Id, default);
         var recovered = f.Runs.Get(run.Id);
         Assert.Equal(owned ? Stage.Preparing : Stage.Blocked, recovered.Stage);
@@ -192,7 +202,11 @@ public sealed class RecoveryOrderTests
     {
         using var f = new RunnerFixture();
         bool manual = problem == "manual";
-        if (manual) f.CurrentReviewer = Reviewer.AutoReview;
+        if (manual)
+        {
+            f.CurrentReviewer = Reviewer.AutoReview;
+        }
+
         var run = await f.Add(new(null, null, manual ? Reviewer.User : Reviewer.AutoReview));
         await LosePublicationReceipt(f, run.Id);
         int connections = f.Requests.Count;
@@ -201,9 +215,15 @@ public sealed class RecoveryOrderTests
         f.StillRunning = problem == "busy";
         f.WrongThread = problem == "thread";
         if (problem == "dispatch")
+        {
             f.Runs.Update(run.Id, r => r with { Dispatch = Guid.NewGuid() });
+        }
+
         if (problem == "confirmation")
+        {
             f.Reply = (_, requested) => requested ?? Reviewer.AutoReview; // Reset acknowledged, but not retained.
+        }
+
         await f.Driver.Handle(run.Id, default);
         var held = f.Runs.Get(run.Id);
         Assert.Equal(Stage.Blocked, held.Stage);
@@ -212,9 +232,13 @@ public sealed class RecoveryOrderTests
         Assert.Equal(2, f.Turns);
         Assert.Equal(1, f.Publications);
         if (problem == "confirmation")
+        {
             Assert.Equal([null, null, Reviewer.User, null], f.Requests.Skip(connections));
+        }
         else
+        {
             Assert.Null(Assert.Single(f.Requests.Skip(connections)));
+        }
     }
 
     [Fact]
@@ -316,12 +340,23 @@ public sealed class RecoveryOrderTests
             Assert.Equal(Purpose.Verify, candidate.Purpose);
             Assert.Equal(Purpose.Verify, f.Runs.Get(run.Id).Purpose);
             inspected++;
-            if (problem == "unavailable") throw new IOException("Checkout unavailable.");
-            if (problem == "denied") throw new FlowException("Permission denied.", denied: true);
+            if (problem == "unavailable")
+            {
+                throw new IOException("Checkout unavailable.");
+            }
+
+            if (problem == "denied")
+            {
+                throw new FlowException("Permission denied.", denied: true);
+            }
         };
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            if (attempt == 1) f.Controls.Suspend(run.Id, Hold.Paused);
+            if (attempt == 1)
+            {
+                f.Controls.Suspend(run.Id, Hold.Paused);
+            }
+
             var resumed = await f.Controls.Resume(Pilot.Work, run.Id, default);
             Assert.Equal(Purpose.Verify, resumed.Purpose);
             await f.Driver.Handle(run.Id, default);

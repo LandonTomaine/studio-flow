@@ -79,7 +79,11 @@ public sealed class CodexOptionsTests
     {
         using var fixture = new RunnerFixture();
         var defaults = UserDefaults(fixture);
-        if (saved is not null) await defaults.Save(Auto with { Reviewer = saved }, default);
+        if (saved is not null)
+        {
+            await defaults.Save(Auto with { Reviewer = saved }, default);
+        }
+
         fixture.ReviewChoices = new(available, []);
 
         var menu = await defaults.Show(default);
@@ -124,9 +128,20 @@ public sealed class CodexOptionsTests
         var defaults = UserDefaults(fixture);
         await defaults.Save(Auto, default);
         var displayed = (await defaults.Show(default)).Defaults;
-        if (missing == "model") fixture.Models = [fixture.Models[0]];
-        if (missing == "level") fixture.Models[1] = fixture.Models[1] with { Efforts = ["high"] };
-        if (missing == "reviewer") fixture.ReviewChoices = new(false, []);
+        if (missing == "model")
+        {
+            fixture.Models = [fixture.Models[0]];
+        }
+
+        if (missing == "level")
+        {
+            fixture.Models[1] = fixture.Models[1] with { Efforts = ["high"] };
+        }
+
+        if (missing == "reviewer")
+        {
+            fixture.ReviewChoices = new(false, []);
+        }
 
         await Assert.ThrowsAsync<FlowException>(() => defaults.Resolve(null, default, displayed));
         await Assert.ThrowsAsync<FlowException>(() => defaults.Resolve(Auto, default));
@@ -287,7 +302,10 @@ public sealed class CodexOptionsTests
             Assert.Equal(Reviewer.AutoReview, verified.Reviewer);
             Assert.Contains(full ? "full access" : "read-only", verified.NativeControls);
         }
-        else Assert.Throws<FlowException>(Read);
+        else
+        {
+            Assert.Throws<FlowException>(Read);
+        }
     }
 
     [Theory]
@@ -317,7 +335,11 @@ public sealed class CodexOptionsTests
             Assert.Throws<FlowException>(() => f.Controls.Open(run.Id));
             f.Controls.ConfirmStopped(run.Id);
         }
-        else await f.Driver.Handle(run.Id, default);
+        else
+        {
+            await f.Driver.Handle(run.Id, default);
+        }
+
         await f.Driver.Handle(run.Id, default);
         var saved = f.Runs.Get(run.Id);
         Assert.Equal(1, f.Turns);

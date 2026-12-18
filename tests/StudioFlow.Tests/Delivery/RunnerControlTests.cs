@@ -14,7 +14,10 @@ public sealed class RunnerControlTests
         public void Start(Guid reservation)
         {
             Requests.Add(reservation);
-            if (Fail) throw new FlowException("Runner build missing.");
+            if (Fail)
+            {
+                throw new FlowException("Runner build missing.");
+            }
         }
     }
 
@@ -70,8 +73,15 @@ public sealed class RunnerControlTests
         async Task<bool> Start(ControlRunner control)
         {
             await go.Task;
-            try { control.Request("start", version); return true; }
-            catch (FlowException) { return false; }
+            try
+            {
+                control.Request("start", version);
+                return true;
+            }
+            catch (FlowException)
+            {
+                return false;
+            }
         }
         var a = Start(first);
         var b = Start(other);

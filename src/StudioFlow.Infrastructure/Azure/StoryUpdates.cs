@@ -17,7 +17,10 @@ public sealed partial class StoryUpdates(AzureQueries api) : IStoryUpdates
         var story = current.Story;
         if (story is not { Id: > 0, Rev: > 0, Column: "Build", Type: "User Story" } ||
             !TeamColumn().IsMatch(current.Board.Field))
+        {
             throw new FlowException("The Build column field or story revision is invalid.");
+        }
+
         string column = "/fields/" + current.Board.Field;
         return api.PatchStory(scope, story.Id, [
             new { op = "test", path = "/rev", value = story.Rev },
@@ -28,7 +31,11 @@ public sealed partial class StoryUpdates(AzureQueries api) : IStoryUpdates
 
     public Task Comment(Scope scope, int story, int rev, string marker, string message, string link, CancellationToken ct)
     {
-        if (story <= 0 || rev <= 0) throw new FlowException("Check the story revision before posting a blocker.");
+        if (story <= 0 || rev <= 0)
+        {
+            throw new FlowException("Check the story revision before posting a blocker.");
+        }
+
         var value = $"Studio Flow blocked. {WebUtility.HtmlEncode(message)} " +
             $"<a href=\"{WebUtility.HtmlEncode(link)}\">Open {(link.StartsWith("https://", StringComparison.Ordinal) ? "PR" : "local run")}</a> " +
             WebUtility.HtmlEncode(marker);
@@ -45,15 +52,27 @@ public sealed partial class StoryUpdates(AzureQueries api) : IStoryUpdates
             var history = await api.Get(scope, $"{scope.Url}/_apis/wit/workitems/{story}/updates?$top=200&$skip={skip}&api-version=7.1", ct);
             if (history.Part("value").ValueKind != JsonValueKind.Array ||
                 history.Number("count") != history.Part("value").GetArrayLength())
+            {
                 throw new FlowException("Cannot verify the story's blocker history. No comment was sent.");
+            }
+
             foreach (var update in history.Rows())
             {
                 if (update.Number("workItemId") != story)
+                {
                     throw new FlowException("The story history returned an unrelated update.");
+                }
+
                 var value = update.Part("fields").Part("System.History").Text("newValue");
-                if (value?.Contains(marker, StringComparison.Ordinal) == true) return true;
+                if (value?.Contains(marker, StringComparison.Ordinal) == true)
+                {
+                    return true;
+                }
             }
-            if (history.Number("count") < 200) return false;
+            if (history.Number("count") < 200)
+            {
+                return false;
+            }
         }
         throw new FlowException("Incomplete story history. Verify any previous blocker comment before resuming.");
     }

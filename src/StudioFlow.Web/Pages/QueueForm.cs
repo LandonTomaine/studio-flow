@@ -10,7 +10,10 @@ public sealed record QueueForm(QueueMenu Menu, string Key, int? Story = null)
     private static string Required(IFormCollection form, string key)
     {
         if (form[key].Count != 1 || form[key][0] is not { Length: > 0 } value)
+        {
             throw new FlowException("Queue settings are incomplete. Review your choices before continuing.");
+        }
+
         return value;
     }
 

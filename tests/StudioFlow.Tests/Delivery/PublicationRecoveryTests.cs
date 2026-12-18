@@ -17,16 +17,24 @@ public sealed class PublicationRecoveryTests
         var run = await f.ExistingV1();
         f.BeforeInspect = _ =>
         {
-            if (f.Evidence.Pr is not null) throw new ProcessExited();
+            if (f.Evidence.Pr is not null)
+            {
+                throw new ProcessExited();
+            }
         };
         using (f.Runs.RunnerLease())
+        {
             await Assert.ThrowsAsync<ProcessExited>(() => f.Driver.Handle(run.Id, default));
+        }
+
         Assert.Null(f.Runs.Get(run.Id).Pr);
         Assert.Equal(f.Runs.Get(run.Id).Tested?.Revision, f.Evidence.Pr?.Revision);
         f.BeforeInspect = null;
         f.Evidence = f.Evidence with { Linked = false };
         using (f.Runs.RunnerLease())
+        {
             await f.Driver.Handle(run.Id, default);
+        }
 
         var blocked = f.Runs.Get(run.Id);
         Assert.Equal(Stage.Blocked, blocked.Stage);
@@ -62,18 +70,27 @@ public sealed class PublicationRecoveryTests
             // The server has finished the same turn, even if its completion
             // message has not yet been observed by the local process.
             f.ServerCompletedTurn = state.ActiveTurn;
-            if (beforeTurnResult) throw new ProcessExited();
+            if (beforeTurnResult)
+            {
+                throw new ProcessExited();
+            }
         };
         f.BeforeInspect = state =>
         {
-            if (f.Evidence.Pr is null) return;
+            if (f.Evidence.Pr is null)
+            {
+                return;
+            }
+
             Assert.False(beforeTurnResult);
             Assert.Equal(f.ServerCompletedTurn, state.LastTurn);
             Assert.Null(state.ActiveTurn);
             throw new ProcessExited();
         };
         using (f.Runs.RunnerLease())
+        {
             await Assert.ThrowsAsync<ProcessExited>(() => f.Driver.Handle(queued.Id, default));
+        }
 
         var stopped = f.Runs.Get(queued.Id);
         Assert.Equal(Stage.Driving, stopped.Stage);
@@ -98,7 +115,10 @@ public sealed class PublicationRecoveryTests
             Assert.Equal(queued.Branch, state.Branch);
             Assert.Equal(queued.Worktree, state.Worktree);
             Assert.Equal(f.Original, state.Thread);
-            if (++lookups == 1) Assert.Null(state.Pr);
+            if (++lookups == 1)
+            {
+                Assert.Null(state.Pr);
+            }
         };
         f.Advance(1);
         using (f.Runs.RunnerLease())
@@ -132,7 +152,12 @@ public sealed class PublicationRecoveryTests
         Assert.Equal(1, recovered.ModelTurns);
         Assert.Single(f.ThreadIds, t => t is null);
         if (beforeTurnResult)
+        {
             Assert.Collection(f.ThreadIds, t => Assert.Null(t), t => Assert.Equal(f.Original, t));
-        else Assert.Single(f.ThreadIds);
+        }
+        else
+        {
+            Assert.Single(f.ThreadIds);
+        }
     }
 }

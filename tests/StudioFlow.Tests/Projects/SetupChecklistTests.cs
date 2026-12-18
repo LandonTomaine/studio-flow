@@ -140,7 +140,11 @@ public sealed partial class BootstrapTests
         Assert.Null(linked.Review);
 
         // Long conversations keep the exact saved receipt. Rechecks never scan intervening turns.
-        for (int i = 0; i < 12; i++) peer.Later.Add(Reply($"other-{i}"));
+        for (int i = 0; i < 12; i++)
+        {
+            peer.Later.Add(Reply($"other-{i}"));
+        }
+
         peer.Calls.Clear();
         await resumed.Link(peer.Thread, draft.Id, default);
         Assert.Equal(linked, sessions.Current());
@@ -221,7 +225,11 @@ public sealed partial class BootstrapTests
         Assert.Equal($"codex://threads/{peer.Thread:D}", Assert.Single(peer.Links));
         Assert.Equal(original, File.ReadAllBytes(location));
         Assert.Empty(projects.List());
-        if (!reviewed) await resumed.Propose(peer.Thread, choice, default);
+        if (!reviewed)
+        {
+            await resumed.Propose(peer.Thread, choice, default);
+        }
+
         var approval = sessions.Current()!.Review!;
         Assert.NotNull(approval.Selection);
         await Assert.ThrowsAsync<FlowException>(() => resumed.Register(Guid.NewGuid(), default));

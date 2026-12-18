@@ -38,7 +38,11 @@ public sealed class Pilot : ITeamBoard, IFeatureFiles, ICheckout
     {
         PositionReads++;
         LastScope = scope;
-        if (Unavailable) throw new FlowException("Access denied");
+        if (Unavailable)
+        {
+            throw new FlowException("Access denied");
+        }
+
         return Task.FromResult(new Position(Definition, id == Feature.Id ? Feature : Story, Now, Stale));
     }
     public Task<string> AttachmentHash(Scope scope, Attachment attachment, CancellationToken ct) =>

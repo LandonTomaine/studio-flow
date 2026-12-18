@@ -33,7 +33,10 @@ public sealed partial class BootstrapTests
         Assert.NotNull(link);
         Assert.EndsWith("Studio%20Flow%20%2B%20A%26B%20%232%20%2520%20caf%C3%A9&prompt=" +
             "%24studio-flow%3Abootstrap-project%20%22C%3A%5CLocal%20Files%5CA%2BB%20%26%20%231%5C100%25%5Cdraft.json%22", link);
-        if (OperatingSystem.IsWindows()) Assert.Contains("%3A%5C", link.Split('&')[0]);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Contains("%3A%5C", link.Split('&')[0]);
+        }
     }
 
     [Fact]
@@ -159,19 +162,45 @@ public sealed partial class BootstrapTests
         var thread = peer.Thread;
         switch (problem)
         {
-            case "wrong-user": peer.User = "different"; break;
-            case "wrong-folder": peer.ChatCwd = choice.Home; break;
-            case "other-thread": thread = Guid.NewGuid(); break;
-            case "old-chat": peer.Old = true; break;
-            case "fork": peer.Forked = true; break;
-            case "temporary": peer.Ephemeral = true; break;
-            case "background": peer.Source = "exec"; break;
-            case "agent": peer.Source = new { subAgent = "review" }; break;
-            case "changed-guide": File.AppendAllText(peer.Guide, "changed"); break;
-            case "unknown-source": peer.Source = "unknown"; break;
-            case "changed-facts": File.AppendAllText(draft.Reference, " "); break;
-            case "missing-request": peer.History = []; break;
-            case "different-reference": peer.History = [new { type = "text", text = draft.Invocation + " extra" }]; break;
+            case "wrong-user":
+                peer.User = "different";
+                break;
+            case "wrong-folder":
+                peer.ChatCwd = choice.Home;
+                break;
+            case "other-thread":
+                thread = Guid.NewGuid();
+                break;
+            case "old-chat":
+                peer.Old = true;
+                break;
+            case "fork":
+                peer.Forked = true;
+                break;
+            case "temporary":
+                peer.Ephemeral = true;
+                break;
+            case "background":
+                peer.Source = "exec";
+                break;
+            case "agent":
+                peer.Source = new { subAgent = "review" };
+                break;
+            case "changed-guide":
+                File.AppendAllText(peer.Guide, "changed");
+                break;
+            case "unknown-source":
+                peer.Source = "unknown";
+                break;
+            case "changed-facts":
+                File.AppendAllText(draft.Reference, " ");
+                break;
+            case "missing-request":
+                peer.History = [];
+                break;
+            case "different-reference":
+                peer.History = [new { type = "text", text = draft.Invocation + " extra" }];
+                break;
         }
         await Assert.ThrowsAsync<FlowException>(() => setup.Link(thread, draft.Id, default));
         await Assert.ThrowsAsync<FlowException>(() => setup.Propose(thread, choice, default));

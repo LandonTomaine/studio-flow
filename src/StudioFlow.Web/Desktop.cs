@@ -18,7 +18,11 @@ internal static class Desktop
 
     private static EventWaitHandle? Instance(string name, bool reopenOnly, out bool first)
     {
-        if (!reopenOnly) return new EventWaitHandle(false, EventResetMode.ManualReset, name, out first);
+        if (!reopenOnly)
+        {
+            return new EventWaitHandle(false, EventResetMode.ManualReset, name, out first);
+        }
+
         first = false;
         return EventWaitHandle.TryOpenExisting(name, out var ready) ? ready : null;
     }
@@ -30,8 +34,14 @@ internal static class Desktop
         var url = $"http://127.0.0.1:{port}/";
         void Tell(string message)
         {
-            if (background) Console.Error.WriteLine(message);
-            else _ = MessageBox(IntPtr.Zero, message, "Studio Flow", 0x30);
+            if (background)
+            {
+                Console.Error.WriteLine(message);
+            }
+            else
+            {
+                _ = MessageBox(IntPtr.Zero, message, "Studio Flow", 0x30);
+            }
         }
 
         try
@@ -51,7 +61,11 @@ internal static class Desktop
             var files = new LocalFiles();
             var name = Digest.Of(root.ToUpperInvariant(), files.Root.ToUpperInvariant(), url);
             using var ready = Instance(@"Local\StudioFlow-" + name, reopenOnly, out var first);
-            if (ready is null) return 3; // No matching source host. The launcher must build before starting.
+            if (ready is null)
+            {
+                return 3; // No matching source host. The launcher must build before starting.
+            }
+
             if (!first && !ready.WaitOne(TimeSpan.FromSeconds(15)))
             {
                 Tell("Studio Flow is still starting. Wait a moment and open it again.");
@@ -66,22 +80,49 @@ internal static class Desktop
                 return 2;
             }
             await using var web = first ? LocalWeb.Build([]) : null;
-            if (web is not null) await web.StartAsync();
+            if (web is not null)
+            {
+                await web.StartAsync();
+            }
+
             using var http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
             { Timeout = TimeSpan.FromSeconds(5) };
             var page = await http.GetStringAsync(url);
             if (!page.Contains("Local projects · Studio Flow", StringComparison.Ordinal))
+            {
                 throw new IOException("Unexpected response.");
-            if (first) ready.Set();
-            if (background) Console.WriteLine($"Studio Flow {(first ? "ready" : "already open")} · {url}");
+            }
+
+            if (first)
+            {
+                ready.Set();
+            }
+
+            if (background)
+            {
+                Console.WriteLine($"Studio Flow {(first ? "ready" : "already open")} · {url}");
+            }
             else
             {
-                if (source && first) Console.WriteLine($"Studio Flow is running at {url} Keep this window open while you use it.");
-                try { using var browser = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+                if (source && first)
+                {
+                    Console.WriteLine($"Studio Flow is running at {url} Keep this window open while you use it.");
+                }
+
+                try
+                {
+                    using var browser = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                }
                 catch (Exception error) when (error is Win32Exception or InvalidOperationException)
-                { Tell($"Studio Flow is running. Open {url} in your browser."); }
+                {
+                    Tell($"Studio Flow is running. Open {url} in your browser.");
+                }
             }
-            if (web is not null) await web.WaitForShutdownAsync();
+            if (web is not null)
+            {
+                await web.WaitForShutdownAsync();
+            }
+
             return 0;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or HttpRequestException or

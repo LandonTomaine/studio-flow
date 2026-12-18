@@ -19,9 +19,16 @@ public sealed record FeatureView(int Id, FeatureFiles Files, GitProof Git, Step 
         {
             const string prefix = "Resume at ";
             if (Files.Activity is not string note || !note.StartsWith(prefix, StringComparison.Ordinal))
+            {
                 return null;
+            }
+
             var colon = note.IndexOf(':', prefix.Length);
-            if (colon < 0 || string.IsNullOrWhiteSpace(note[(colon + 1)..])) return null;
+            if (colon < 0 || string.IsNullOrWhiteSpace(note[(colon + 1)..]))
+            {
+                return null;
+            }
+
             var number = note[prefix.Length..colon];
             return Workflow.Steps.FirstOrDefault(step => step.Number == number
                 && Workflow.Index(step.Number) > Workflow.Index(Step.Number));

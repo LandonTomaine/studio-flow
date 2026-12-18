@@ -19,17 +19,27 @@ internal sealed class DemoAttachments(AzureQueries api, LocalFiles files) : IDem
         var name = Path.GetFileName(path);
         if (Path.GetExtension(name).ToLowerInvariant() is not (".html" or ".txt" or ".md") ||
             !File.Exists(path) || new FileInfo(path).Length is 0 or > 16_777_216)
+        {
             throw new FlowException("Choose a reviewed HTML, text or Markdown demo up to 16 MiB in this folder.");
+        }
+
         byte[] bytes;
-        try { bytes = await File.ReadAllBytesAsync(path, ct); }
+        try
+        {
+            bytes = await File.ReadAllBytesAsync(path, ct);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        { throw new FlowException("Cannot read the demo. Check file access and close any writer. No upload sent."); }
+        {
+            throw new FlowException("Cannot read the demo. Check file access and close any writer. No upload sent.");
+        }
         var hash = Convert.ToHexString(SHA256.HashData(bytes));
         var org = $"https://dev.azure.com/{Uri.EscapeDataString(scope.Organization)}";
         var project = await api.Get(scope, $"{org}/_apis/projects/{Uri.EscapeDataString(scope.Project)}?api-version=7.1", ct);
         if (!scope.Project.Equals(project.Text("name"), StringComparison.OrdinalIgnoreCase) ||
             !Guid.TryParse(project.Text("id"), out var projectId) || projectId == Guid.Empty)
+        {
             throw new FlowException("Cannot confirm the Azure project for this demo. Check the registration.");
+        }
 
         var root = $"{org}/{projectId}/_apis/wit/attachments";
         var key = Digest.Of(scope.Tenant.ToString(), projectId.ToString(), ticket.Id.ToString(), hash);
@@ -43,11 +53,18 @@ internal sealed class DemoAttachments(AzureQueries api, LocalFiles files) : IDem
                 if (existing is not [var link] || !Uri.TryCreate(link.Url, UriKind.Absolute, out var uri) ||
                     !Guid.TryParseExact(uri.Segments[^1], "D", out var linked) || linked == Guid.Empty ||
                     !uri.GetLeftPart(UriPartial.Path).Equals($"{root}/{linked}", StringComparison.OrdinalIgnoreCase))
+                {
                     throw new FlowException($"Check the existing demo name and project on #{ticket.Id}. No upload sent.");
+                }
+
                 return new(link.Name, $"{root}/{linked}", hash);
             }
         }
-        if (saved is { Id: null }) throw new FlowException(Unknown);
+        if (saved is { Id: null })
+        {
+            throw new FlowException(Unknown);
+        }
+
         if (saved is null)
         {
             // Reserve these bytes before the POST, including across processes and renamed copies.
@@ -57,7 +74,10 @@ internal sealed class DemoAttachments(AzureQueries api, LocalFiles files) : IDem
                 var upload = await api.Query(scope, $"{root}?fileName={Uri.EscapeDataString(name)}&api-version=7.1", bytes, ct);
                 // Azure may return a URL with ?fileName=. Use the ID and our own scoped endpoint.
                 if (!Guid.TryParseExact(upload.Text("id"), "D", out var id) || id == Guid.Empty)
+                {
                     throw new FlowException("Azure did not return a valid attachment ID.");
+                }
+
                 saved = new(name, id);
                 LocalFiles.Write(record, saved);
             }
@@ -73,9 +93,17 @@ internal sealed class DemoAttachments(AzureQueries api, LocalFiles files) : IDem
             }
         }
 
-        if (saved.Id == Guid.Empty) throw new FlowException(Unknown);
+        if (saved.Id == Guid.Empty)
+        {
+            throw new FlowException(Unknown);
+        }
+
         var demo = new DemoUpload(saved.Name, $"{root}/{saved.Id}", hash);
-        if (Linked(ticket, demo)) return demo;
+        if (Linked(ticket, demo))
+        {
+            return demo;
+        }
+
         await Download(scope, demo, ct);
         try
         {
@@ -94,16 +122,26 @@ internal sealed class DemoAttachments(AzureQueries api, LocalFiles files) : IDem
     public async Task<string> Verify(Scope scope, Ticket ticket, DemoUpload demo, CancellationToken ct)
     {
         if (!Linked(ticket, demo))
+        {
             throw new FlowException($"Demo link unverified on #{ticket.Id}. Check the ticket and reuse the saved attachment.");
+        }
+
         return await Download(scope, demo, ct);
     }
 
     private static bool Linked(Ticket ticket, DemoUpload demo)
     {
         var links = ticket.Attachments.Where(a => a.Url.Split('?')[0].Equals(demo.Url, StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (links.Length == 0) return false;
+        if (links.Length == 0)
+        {
+            return false;
+        }
+
         if (links.Length != 1 || links[0].Name != demo.Name)
+        {
             throw new FlowException($"Check the ambiguous demo attachment on #{ticket.Id}. Do not upload again.");
+        }
+
         return true;
     }
 
@@ -114,7 +152,10 @@ internal sealed class DemoAttachments(AzureQueries api, LocalFiles files) : IDem
         {
             var actual = await api.AttachmentBytes(scope, url, ct);
             if (Convert.ToHexString(SHA256.HashData(actual)) != demo.Sha256)
+            {
                 throw new FlowException("The downloaded bytes differ. Check the file and use a distinct name for a new revision.");
+            }
+
             return url;
         }
         catch (FlowException error)

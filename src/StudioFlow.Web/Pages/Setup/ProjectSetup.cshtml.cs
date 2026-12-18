@@ -22,14 +22,20 @@ public sealed class ProjectSetupModel(Studio studio) : PageModel
         ViewData["Tab"] = "Setup";
         ViewData["Title"] = "Project Setup";
         if (State.Project.Tracking?.Id is int id && !Request.Headers.ContainsKey("X-StudioFlow-Live"))
+        {
             Linked = await studio.SetupStory.Find(State.Project, id, ct);
+        }
     }
 
     public async Task<IActionResult> OnPostTrackAsync([FromRoute] string key, [FromForm] string stamp,
         [FromForm] string choice, [FromForm] string? story, CancellationToken ct)
     {
         if (Request.Form["stamp"].Count != 1 || Request.Form["choice"].Count != 1 ||
-            Request.Form["story"].Count > 1 || choice is not ("link" or "skip")) return BadRequest();
+            Request.Form["story"].Count > 1 || choice is not ("link" or "skip"))
+        {
+            return BadRequest();
+        }
+
         try
         {
             int? id = choice == "skip" ? null : int.TryParse(story, out int parsed) ? parsed : 0;
@@ -49,7 +55,10 @@ public sealed class ProjectSetupModel(Studio studio) : PageModel
     {
         if (!ModelState.IsValid || Request.Form["stamp"].Count != 1 ||
             Request.Form.Keys.Any(k => k.StartsWith("paths[", StringComparison.OrdinalIgnoreCase) && Request.Form[k].Count != 1))
+        {
             return BadRequest();
+        }
+
         try
         {
             await studio.Setup.Save(key, stamp, paths.ToDictionary(p => p.Key, p => p.Value?.Trim() ?? ""), ct);

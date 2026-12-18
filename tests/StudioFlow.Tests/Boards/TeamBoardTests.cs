@@ -41,7 +41,11 @@ public sealed class TeamBoardTests
             fresh with { Story = p.Story with { Area = "elsewhere" } }, fresh with { Story = p.Story with { Iteration = "old" } },
             fresh with { Board = Pilot.Board with { Field = "" } },
             fresh with { Board = Pilot.Board with { Columns = [.. Pilot.Board.Columns, Pilot.Board.Columns[0]] } }
-        }) Assert.False(CheckPosition.Evaluate(Pilot.Scope, 10, 11, pos, p.Now).Allowed);
+        })
+        {
+            Assert.False(CheckPosition.Evaluate(Pilot.Scope, 10, 11, pos, p.Now).Allowed);
+        }
+
         Assert.False(CheckPosition.Evaluate(Pilot.Scope with { SignOffColumnId = null }, 10, 11,
             fresh with { Story = p.Story with { Column = "Sign Off" } }, p.Now).Allowed);
     }

@@ -17,7 +17,10 @@ public static partial class VisibleActivity
 
     public static string CommandLabel(string command, string? action = null)
     {
-        if (!Private(command)) return Clean(command);
+        if (!Private(command))
+        {
+            return Clean(command);
+        }
         // Fixed category labels only. Do not echo command fragments or action metadata.
         bool Has(string text) => command.Contains(text, StringComparison.OrdinalIgnoreCase);
         var label = action switch
@@ -41,7 +44,11 @@ public static partial class VisibleActivity
     public static string Clean(string value)
     {
         var normal = Escape().Replace(value, "");
-        if (Private(normal)) return "[Sensitive activity withheld]";
+        if (Private(normal))
+        {
+            return "[Sensitive activity withheld]";
+        }
+
         var safe = Opaque().Replace(normal, "[redacted]");
         return new string(safe.Where(c => !char.IsControl(c) || c is '\n' or '\t').Take(1800).ToArray()).Trim();
     }

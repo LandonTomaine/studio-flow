@@ -79,7 +79,10 @@ public sealed class MultiStoryTests
             watched with { Dispatch = Guid.NewGuid() }, watched with { ActiveTurn = "pending" },
             watched with { AwaitingPermission = true }
         })
+        {
             Assert.Throws<FlowException>(() => DeliveryReceipt.ForHandoff(Pilot.Work, 10, board, stories, [], [state]));
+        }
+
         Assert.Single(DeliveryReceipt.ForHandoff(Pilot.Work, 10, board, stories, [], [watched]));
     }
 }

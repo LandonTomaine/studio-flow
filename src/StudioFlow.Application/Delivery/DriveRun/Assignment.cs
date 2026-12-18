@@ -19,13 +19,17 @@ internal static class Assignment
         bool delivered = !dirty && run.Pr is { Status: "active" } && run.Linked &&
             run.Head is not null && run.Head == run.RemoteHead && run.Pr.Revision == run.Head;
         if (run.Purpose == Purpose.Verify || run.Purpose == Purpose.Recover && delivered)
+        {
             return $"""
                 {identity}
                 Verify only. Run the configured check on the clean revision. Report gaps. No edits, pushes, PRs, comments, or remote queries.
                 Verify this handoff without repeating delivery. Run {run.Validate} alone in the assigned checkout.
                 {Fallback(run)}
                 """;
+        }
+
         if (run.Purpose == Purpose.Publish)
+        {
             return $"""
                 {identity}
                 Publish only the verified commit {run.Publication!.Revision}. No edits or new commits.
@@ -37,6 +41,7 @@ internal static class Assignment
                 Do not run Git or Azure publication or lookup commands yourself. Do not sign in or switch accounts.
                 If the command fails, stop and report its message. Keep the PR open.
                 """;
+        }
 
         var task = run.Purpose switch
         {

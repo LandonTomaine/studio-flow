@@ -37,24 +37,39 @@ public sealed record Checkpoint(int Schema, string Project, int Feature, Approva
     {
         if (Schema != 1 || feature <= 0 || Feature != feature || Project != key || History is not { Length: > 0 }
             || Artifacts is null || Stories is null || Cases is null)
+        {
             throw new FlowException("Invalid checkpoint schema, project or Feature.");
+        }
+
         var previous = -1;
         foreach (var h in History)
         {
             if (h is null || string.IsNullOrWhiteSpace(h.Evidence) || h.At == default || Workflow.Index(h.Through) < previous || Workflow.Index(h.Through) > previous + 1)
+            {
                 throw new FlowException("Checkpoint is missing approval evidence or has skipped or out-of-order steps.");
+            }
+
             previous = Workflow.Index(h.Through);
         }
         if (Artifacts.Any(x => x is null || (x.Name != Workflow.StoryDraft && !Workflow.Required.ContainsKey(x.Name)) || !Digest.Valid(x.Hash)
             || (x.Published is not null && !IsAzure(x.Published))) || Artifacts.DistinctBy(x => x.Name).Count() != Artifacts.Length
             || Workflow.Required.Any(x => Workflow.Reached(Through, x.Value) && !Artifacts.Any(a => a.Name == x.Key)))
+        {
             throw new FlowException("Missing or invalid approved document reference.");
+        }
+
         if (Stories.Any(x => x is null || x.Id <= 0 || string.IsNullOrWhiteSpace(x.Target) || !Digest.Valid(x.ScopeHash))
             || Stories.DistinctBy(x => x.Id).Count() != Stories.Length || (Workflow.Reached(Through, "4.2") && Stories.Length == 0))
+        {
             throw new FlowException("The approved story and target are required at refinement.");
+        }
+
         if (Cases.Any(x => x is null || string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Evidence)
             || !Digest.Valid(x.Fingerprint) || x.PublishedId <= 0) || Cases.DistinctBy(x => x.Key).Count() != Cases.Length)
+        {
             throw new FlowException("Invalid acceptance case evidence.");
+        }
+
         if (Deliveries is null || Deliveries.Any(d => d is null || d.Story < 1 || d.PullRequest < 1
                 || string.IsNullOrWhiteSpace(d.Repository) || string.IsNullOrWhiteSpace(d.Command)
                 || d.Revision is not { Length: 40 or 64 } || !d.Revision.All(char.IsAsciiHexDigit)
@@ -63,7 +78,10 @@ public sealed record Checkpoint(int Schema, string Project, int Feature, Approva
                 || d.TestedAt == default || !Stories.Any(s => s.Id == d.Story))
             || Deliveries.DistinctBy(d => d.Story).Count() != Deliveries.Length
             || Workflow.Reached(Through, "5.4") && Deliveries.Length != Stories.Length)
+        {
             throw new FlowException("The PR handoff needs a tested revision for each reviewed story.");
+        }
+
         return this;
     }
 

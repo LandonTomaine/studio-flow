@@ -23,7 +23,10 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
     private static void Require(bool expected,
         [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(expected))] string? check = null)
     {
-        if (!expected) throw new UnexpectedSession($"Unexpected simulated session state. Expected {check}.");
+        if (!expected)
+        {
+            throw new UnexpectedSession($"Unexpected simulated session state. Expected {check}.");
+        }
     }
 
     public readonly Pilot Pilot = new();
@@ -129,7 +132,9 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
     {
         await Driver.Handle(id, default);
         if (Runs.Get(id) is { Stage: Stage.Preparing, Purpose: Purpose.Publish })
+        {
             await Driver.Handle(id, default);
+        }
     }
     public override DateTimeOffset GetUtcNow() => Pilot.Now;
     public void Advance(int minutes = 5) => Pilot.Now = Pilot.Now.AddMinutes(minutes);
@@ -163,14 +168,26 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
         Reviews++;
         LastReview = target;
         BeforeReview?.Invoke(Reviews);
-        if (ReviewDenied) throw new FlowException("PR read denied.", denied: true);
-        if (ReviewMalformed) throw new KeyNotFoundException("Unexpected private response");
+        if (ReviewDenied)
+        {
+            throw new FlowException("PR read denied.", denied: true);
+        }
+
+        if (ReviewMalformed)
+        {
+            throw new KeyNotFoundException("Unexpected private response");
+        }
+
         return Task.FromResult(Page);
     }
     public void Open(Guid thread)
     {
         Require(Original == thread);
-        if (ExpectedHold.HasValue) Require(Hold.TakenOver == Runs.Get(ExpectedHold.Value).Hold);
+        if (ExpectedHold.HasValue)
+        {
+            Require(Hold.TakenOver == Runs.Get(ExpectedHold.Value).Hold);
+        }
+
         Opened++;
     }
     public IConversation Create(Reviewer? requested = null) => new Session(this, requested);
@@ -179,19 +196,37 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
         public async Task<ThreadInfo> Connect(Run run, CancellationToken ct, Func<bool>? beginThread = null, bool execution = false)
         {
             fixture.Connections++;
-            if (fixture.InitializeFailed) throw new FlowException("App Server unavailable.");
+            if (fixture.InitializeFailed)
+            {
+                throw new FlowException("App Server unavailable.");
+            }
+
             if (execution && run.Settings is { } settings && (settings.Model is not null || settings.Reviewer is not null))
+            {
                 ModelChoice.Verify(settings, await fixture.List(ct));
+            }
+
             string model = fixture.WrongModel ?? run.Settings?.Model ?? "alpha";
             string? effort = fixture.WrongEffort ?? run.Settings?.Effort;
             if (!run.Thread.HasValue)
             {
                 Require(beginThread is not null && beginThread());
-                if (fixture.StartUncertain) throw new FlowException("Lost start response.");
+                if (fixture.StartUncertain)
+                {
+                    throw new FlowException("Lost start response.");
+                }
             }
-            else Require(beginThread is null);
+            else
+            {
+                Require(beginThread is null);
+            }
+
             fixture.ThreadIds.Add(run.Thread);
-            if (fixture.WriterBusy) throw new FlowException("This conversation already has an active writer.");
+            if (fixture.WriterBusy)
+            {
+                throw new FlowException("This conversation already has an active writer.");
+            }
+
             _ = NativeReview.Arguments(run, requested);
             fixture.Requests.Add(requested);
             var reviewer = fixture.Reply?.Invoke(run, requested) ?? requested ?? fixture.CurrentReviewer;
@@ -292,12 +327,30 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
                     await observe(new("Command status", "exit", Command: command, Passed: fixture.TestSuccess,
                         Item: "test", Tests: fixture.TestCount));
                 }
-                if (fixture.RunTest is not null) await fixture.RunTest(run, observe);
-                else if (!fixture.SkipTest) await Test(run.Validate);
+                if (fixture.RunTest is not null)
+                {
+                    await fixture.RunTest(run, observe);
+                }
+                else if (!fixture.SkipTest)
+                {
+                    await Test(run.Validate);
+                }
+
                 if (!fixture.SkipFull && run.Policy?.Plan.Full is string full && full != run.Validate &&
-                    run.FullTest?.Revision != fixture.Revision) await Test(full);
-                foreach (var item in fixture.AdditionalValidationEvents) await observe(item);
-                if (run.Policy is not null && !fixture.ForceEarlyPublication) return new("completed");
+                    run.FullTest?.Revision != fixture.Revision)
+                {
+                    await Test(full);
+                }
+
+                foreach (var item in fixture.AdditionalValidationEvents)
+                {
+                    await observe(item);
+                }
+
+                if (run.Policy is not null && !fixture.ForceEarlyPublication)
+                {
+                    return new("completed");
+                }
             }
             if (run.Purpose == Purpose.Publish && fixture.PublishCommand is not null)
             {
@@ -322,7 +375,9 @@ public sealed class RunnerFixture : TimeProvider, IProjects, IDeliveryRepository
             {
                 var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
                 foreach (var file in Directory.EnumerateFiles(Folder, "*", options))
+                {
                     File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+                }
             }
             Directory.Delete(Folder, true);
         }

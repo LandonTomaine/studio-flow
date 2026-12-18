@@ -19,16 +19,33 @@ public sealed class ShowDelivery(IRuns runs, CheckReadiness readiness, TimeProvi
     {
         if (view.Shared && !view.Changed && view.Files.Pending is null && view.VerifiedThrough == "5.4")
         {
-            if (!board.Connected) return "Shared handoff · PR check unavailable";
+            if (!board.Connected)
+            {
+                return "Shared handoff · PR check unavailable";
+            }
+
             if (view.Files.Shared!.Deliveries.Any(r => !r.Matches(board, view.Id)))
+            {
                 return "Shared handoff · check the current PR";
+            }
         }
-        if (!view.Shared || view.Files.Pending is not null || view.Changed || view.Step.Number != "5.2") return view.Status;
+        if (!view.Shared || view.Files.Pending is not null || view.Changed || view.Step.Number != "5.2")
+        {
+            return view.Status;
+        }
+
         var runs = options.Select(o => o.Existing).OfType<Run>().ToArray();
         var ready = options.Count(o => o.Allowed && o.Existing is null);
         var action = queueEnabled ? "to queue" : "for Codex";
-        if (runs.Length == 0) return ready > 0 ? "Choose a ticket" : "Check ticket readiness";
-        if (runs.Length == 1 && ready == 0) return runs[0].Status;
+        if (runs.Length == 0)
+        {
+            return ready > 0 ? "Choose a ticket" : "Check ticket readiness";
+        }
+
+        if (runs.Length == 1 && ready == 0)
+        {
+            return runs[0].Status;
+        }
 
         var active = runs.Where(r => !r.NeedsAttention).ToArray();
         var attention = runs.Length - active.Length;
@@ -37,12 +54,36 @@ public sealed class ShowDelivery(IRuns runs, CheckReadiness readiness, TimeProvi
         var unopened = active.Count(r => r.WaitingForDelivery && r.CodexReport == DeliveryReport.WaitingPublish);
         var working = active.Length - watching - checks - unopened;
         var parts = new List<string>();
-        if (attention > 0) parts.Add(attention == 1 ? "1 needs attention" : $"{attention} need attention");
-        if (ready > 0) parts.Add($"{ready} ready {action}");
-        if (working > 0) parts.Add($"{working} in delivery");
-        if (watching > 0) parts.Add($"{watching} in review");
-        if (checks > 0) parts.Add($"{checks} awaiting checks");
-        if (unopened > 0) parts.Add(unopened == 1 ? "1 PR to open" : $"{unopened} PRs to open");
+        if (attention > 0)
+        {
+            parts.Add(attention == 1 ? "1 needs attention" : $"{attention} need attention");
+        }
+
+        if (ready > 0)
+        {
+            parts.Add($"{ready} ready {action}");
+        }
+
+        if (working > 0)
+        {
+            parts.Add($"{working} in delivery");
+        }
+
+        if (watching > 0)
+        {
+            parts.Add($"{watching} in review");
+        }
+
+        if (checks > 0)
+        {
+            parts.Add($"{checks} awaiting checks");
+        }
+
+        if (unopened > 0)
+        {
+            parts.Add(unopened == 1 ? "1 PR to open" : $"{unopened} PRs to open");
+        }
+
         return string.Join(" · ", parts);
     }
 

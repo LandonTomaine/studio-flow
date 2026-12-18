@@ -17,7 +17,9 @@ using StudioFlow.Web;
 // Only this executable reads the test driver's local stdin. Never call Azure or a native model.
 var data = Path.GetFullPath(args.Single());
 if (!Path.GetFileName(data).StartsWith("studio-flow-smoke-", StringComparison.Ordinal))
+{
     throw new ArgumentException("Supply the smoke test's temporary directory.");
+}
 
 var pilot = new Pilot();
 pilot.Story = pilot.Story with
@@ -39,13 +41,21 @@ pilot.Data = pilot.Data with
 };
 var feature = Path.Join(data, "home", "studioflow", "features", "10");
 Directory.CreateDirectory(feature);
-foreach (var (name, content) in pilot.Data.Documents) File.WriteAllText(Path.Join(feature, name), content);
+foreach (var (name, content) in pilot.Data.Documents)
+{
+    File.WriteAllText(Path.Join(feature, name), content);
+}
+
 LocalFiles.Write(Path.Join(feature, "checkpoint.json"), pilot.Data.Shared!);
 LocalFiles.Write(Path.Join(feature, "cases.json"), pilot.Data.Cases);
 // Seed a separate committed Feature to distinguish matching handoff proof from a moved PR.
 var finished = Path.Join(data, "home", "studioflow", "features", "22");
 Directory.CreateDirectory(finished);
-foreach (var (name, content) in pilot.Data.Documents) File.WriteAllText(Path.Join(finished, name), content);
+foreach (var (name, content) in pilot.Data.Documents)
+{
+    File.WriteAllText(Path.Join(finished, name), content);
+}
+
 var delivered = pilot.Story with { Id = 23, Parent = 22, PullRequests = [] };
 var handoff = checkpoint with
 {
@@ -99,16 +109,26 @@ async Task FromWorkspace(Guid? id, ProjectChoice? choice)
     start.Environment["PATH"] = "";
     start.ArgumentList.Add(BootstrapChat.Helper(peer.Folder)!);
     start.ArgumentList.Add(id.HasValue ? "setup-link" : "setup-review");
-    if (id.HasValue) start.ArgumentList.Add(id.Value.ToString("N"));
+    if (id.HasValue)
+    {
+        start.ArgumentList.Add(id.Value.ToString("N"));
+    }
+
     using var helper = Process.Start(start)!;
-    if (choice is not null) await helper.StandardInput.WriteAsync(JsonSerializer.Serialize(choice, LocalFiles.Json));
+    if (choice is not null)
+    {
+        await helper.StandardInput.WriteAsync(JsonSerializer.Serialize(choice, LocalFiles.Json));
+    }
+
     helper.StandardInput.Close();
     var output = helper.StandardOutput.ReadToEndAsync();
     var error = helper.StandardError.ReadToEndAsync();
     await helper.WaitForExitAsync();
     if (helper.ExitCode != 0 || !(await output).Contains("Nothing has been registered", StringComparison.Ordinal) ||
         File.Exists(studio.SetupRequests!.Inbox))
+    {
         throw new InvalidOperationException($"Setup helper {helper.ExitCode}. {await error}");
+    }
 }
 ControlRunner.Session? queueOwner = null;
 using var pulse = new PeriodicTimer(TimeSpan.FromSeconds(3));
@@ -116,7 +136,10 @@ var heartbeat = Task.Run(async () =>
 {
     while (await pulse.WaitForNextTickAsync())
     {
-        try { queueOwner?.Tick(false, false, false); }
+        try
+        {
+            queueOwner?.Tick(false, false, false);
+        }
         catch (FlowException) { /* A test replaced the fixture lease. */ }
     }
 });
@@ -132,7 +155,10 @@ try
             var draft = (await studio.Bootstrap.Handle(SetupAction.Check, default)).Draft
                 ?? throw new InvalidOperationException("Missing unsent draft");
             if (peer.Calls.Any(c => c.Method is not ("account/read" or "skills/list" or "thread/read" or "thread/turns/list")))
+            {
                 throw new InvalidOperationException("Setup attempted a command or turn.");
+            }
+
             peer.Source = "vscode";
             peer.Sent(draft.Invocation + "\n");
             peer.Preview = draft.Invocation;
@@ -158,8 +184,15 @@ try
         {
             // No real sign-in. Replace only remote PR policy reads. Checks run on disk.
             var key = command == "setup-verify-pilot" ? "pilot" : "guided";
-            if (command == "setup-policies") await studio.Setup.Policies(key, "app", default);
-            else await studio.Setup.Verify(key, "app", studio.Setup.Status(key).Stamp, ["node --test"], default);
+            if (command == "setup-policies")
+            {
+                await studio.Setup.Policies(key, "app", default);
+            }
+            else
+            {
+                await studio.Setup.Verify(key, "app", studio.Setup.Status(key).Stamp, ["node --test"], default);
+            }
+
             Console.WriteLine($"Saved {command}");
             continue;
         }
@@ -178,7 +211,11 @@ try
         {
             queueOwner ??= studio.Runner.Open(Environment.ProcessId, null);
             var status = studio.Runner.Status();
-            if (status.Mode == RunnerMode.Running) studio.Runner.Request("pause", status.Version);
+            if (status.Mode == RunnerMode.Running)
+            {
+                studio.Runner.Request("pause", status.Version);
+            }
+
             queueOwner.Tick(false, false, false);
             continue;
         }
@@ -192,11 +229,23 @@ try
             // Claim a real slot in the fixture. Never launch Codex or an actual runner over queued data.
             using var owner = studio.Runner.Open(Environment.ProcessId, launcher.Reservation);
             var claim = owner.Tick(false, false, false);
-            if (claim.Start is not Guid id || driver.Runs.Get(id).Story != 18) throw new InvalidOperationException("Expected story 18.");
+            if (claim.Start is not Guid id || driver.Runs.Get(id).Story != 18)
+            {
+                throw new InvalidOperationException("Expected story 18.");
+            }
+
             driver.Runs.Update(id, r => r with { Stage = Stage.Driving, Thread = driver.Original, ModelTurns = 1, ActiveTurn = "turn-1" });
-            if (await Console.In.ReadLineAsync() != "runner-stale") throw new InvalidOperationException("Expected stale status.");
+            if (await Console.In.ReadLineAsync() != "runner-stale")
+            {
+                throw new InvalidOperationException("Expected stale status.");
+            }
+
             driver.Runs.Beat(driver.Runs.Heartbeat()! with { At = DateTimeOffset.UnixEpoch });
-            if (await Console.In.ReadLineAsync() != "runner-exit") throw new InvalidOperationException("Expected fixture exit.");
+            if (await Console.In.ReadLineAsync() != "runner-exit")
+            {
+                throw new InvalidOperationException("Expected fixture exit.");
+            }
+
             driver.Runs.Update(id, r => r with { Stage = Stage.Closed, CodexReport = DeliveryReport.Ready, ActiveTurn = null });
             continue;
         }
@@ -227,7 +276,9 @@ try
                 break;
         }
         if (driver.Writes.Moves != (command == "verified" || ticket.Handoff is not null ? 1 : 0) || driver.Writes.Comments.Count != 0)
+        {
             throw new InvalidOperationException("Unexpected board effect.");
+        }
     }
 }
 finally
@@ -245,9 +296,18 @@ internal sealed class BrowserRunner(RunnerFixture fixture) : IRunnerStart
     public void Start(Guid reservation)
     {
         var runs = fixture.Runs.List();
-        if (runs.Count == 0) new LocalRunnerStart(new LocalFiles(fixture.Folder)).Start(reservation);
-        else if (runs.Any(r => r.Story == 18 && r.Stage == Stage.Queued)) Reservation = reservation;
-        else throw new InvalidOperationException("Smoke runner needs an empty queue.");
+        if (runs.Count == 0)
+        {
+            new LocalRunnerStart(new LocalFiles(fixture.Folder)).Start(reservation);
+        }
+        else if (runs.Any(r => r.Story == 18 && r.Stage == Stage.Queued))
+        {
+            Reservation = reservation;
+        }
+        else
+        {
+            throw new InvalidOperationException("Smoke runner needs an empty queue.");
+        }
     }
 }
 
@@ -255,7 +315,11 @@ internal sealed class TestModels(string root) : ICodexModels
 {
     public Task<CodexCatalog> List(CancellationToken ct)
     {
-        if (File.Exists(Path.Join(root, "catalog-offline"))) throw new FlowException("Model list unavailable. Check Codex and retry.");
+        if (File.Exists(Path.Join(root, "catalog-offline")))
+        {
+            throw new FlowException("Model list unavailable. Check Codex and retry.");
+        }
+
         return Task.FromResult(new CodexCatalog([new("alpha", "Alpha", ["high", "persistent"]),
             new("beta", "Beta", ["medium", "high"])], new ReviewChoices(!File.Exists(Path.Join(root, "no-auto")), ["alpha"])));
     }
@@ -279,7 +343,11 @@ internal sealed class BrowserBoard(Pilot pilot, string root, Pilot delivery, Tic
 
     public Task<Snapshot> Read(Scope scope, CancellationToken ct)
     {
-        if (Has("unavailable")) throw new FlowException("Access denied. Check the selected tenant.");
+        if (Has("unavailable"))
+        {
+            throw new FlowException("Access denied. Check the selected tenant.");
+        }
+
         if (Has("finished"))
         {
             var pr = new PullRequest("reader", 35, "Review filtering", "active", Pilot.Remote + "/pullrequest/35",
@@ -335,7 +403,10 @@ internal sealed class PreviewAccess : ISetupAccess
     {
         if ((scope != (Pilot.Scope with { RequireProjectTag = true }) && scope != (Pilot.Scope with { Iteration = "*" })) ||
             remotes.Any(r => r != Pilot.Remote && r != Pilot.Scope.Url + "/_git/web" && r != Pilot.Scope.Url + "/_git/api"))
+        {
             throw new InvalidOperationException("Unexpected test scope.");
+        }
+
         return Task.FromResult(new SetupProof("Pilot developer", "known", remotes.ToDictionary(r => r, _ => "main")));
     }
 }

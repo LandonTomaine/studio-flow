@@ -94,7 +94,11 @@ public sealed class PublicationResumeTests
         UseLocalChecks(host);
         await PrepareTurn(f, Reviewer.User);
         var id = f.Run.Id;
-        if (beforeCommand) f.Problem = "drift";
+        if (beforeCommand)
+        {
+            f.Problem = "drift";
+        }
+
         host.PublishCommand = async active =>
         {
             f.Problem = "drift";
@@ -109,7 +113,11 @@ public sealed class PublicationResumeTests
         Assert.False(stopped.ReconciliationPending);
         Assert.False(stopped.HoldsSlot);
         Assert.Equal(beforeCommand ? 0 : 1, host.Turns);
-        if (!beforeCommand) Assert.True(stopped.Publication is { AccessDenied: true, Claimed: true });
+        if (!beforeCommand)
+        {
+            Assert.True(stopped.Publication is { AccessDenied: true, Claimed: true });
+        }
+
         var reads = f.Queries;
         for (int poll = 0; poll < 3; poll++)
         {
@@ -136,7 +144,11 @@ public sealed class PublicationResumeTests
         };
         await host.Controls.Resume(host.Project, id, default);
         await f.Driver.Handle(id, default);
-        if (host.Runs.Get(id).Stage == Stage.Preparing) await f.Driver.Handle(id, default);
+        if (host.Runs.Get(id).Stage == Stage.Preparing)
+        {
+            await f.Driver.Handle(id, default);
+        }
+
         Assert.Equal(Stage.Watching, host.Runs.Get(id).Stage);
         host.Advance();
         await f.Watch.Poll(default);
@@ -198,7 +210,11 @@ public sealed class PublicationResumeTests
             var denied = await Assert.ThrowsAsync<FlowException>(() => f.Publish());
             Assert.True(denied.Denied);
             Assert.False(DispatchPolicy.HasPublicationGrant(host.Runs.Get(active.Id)));
-            if (loseConfirmation) host.Reply = (_, requested) => requested ?? Reviewer.AutoReview;
+            if (loseConfirmation)
+            {
+                host.Reply = (_, requested) => requested ?? Reviewer.AutoReview;
+            }
+
             if (failure == "lost-receipt")
             {
                 host.ServerCompletedTurn = active.ActiveTurn;
@@ -216,7 +232,11 @@ public sealed class PublicationResumeTests
         }
         int queries = f.Queries;
         await f.Driver.Handle(f.Run.Id, default);
-        if (failure == "lost-receipt") Assert.Equal(queries, f.Queries);
+        if (failure == "lost-receipt")
+        {
+            Assert.Equal(queries, f.Queries);
+        }
+
         var saved = host.Runs.Get(f.Run.Id);
         Assert.Equal(Stage.Blocked, saved.Stage);
         Assert.Null(saved.Dispatch);
@@ -226,7 +246,11 @@ public sealed class PublicationResumeTests
         Assert.True(saved.ReconciliationPending);
         Assert.True(saved.HoldsSlot);
         Assert.Equal(loseConfirmation, saved.ReviewerLocked);
-        if (!loseConfirmation) Assert.Equal(PublishStory.SignIn, saved.Message);
+        if (!loseConfirmation)
+        {
+            Assert.Equal(PublishStory.SignIn, saved.Message);
+        }
+
         return saved;
     }
 

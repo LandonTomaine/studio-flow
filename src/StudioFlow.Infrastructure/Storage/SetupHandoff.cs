@@ -34,8 +34,14 @@ public sealed class SetupHandoff
     {
         // A stale, unreadable or locked reply cannot confirm a new request.
         var path = Receipt;
-        try { return LocalFiles.Optional<Reply>(path); }
-        catch (FlowException) { return null; }
+        try
+        {
+            return LocalFiles.Optional<Reply>(path);
+        }
+        catch (FlowException)
+        {
+            return null;
+        }
     }
 
     // A packet belongs to one exact snapshot, including its private account binding and random draft.
@@ -46,18 +52,30 @@ public sealed class SetupHandoff
     public static Task Submit(Guid? draft, ProjectChoice? choice, CancellationToken ct)
     {
         if (BootstrapChat.FindCheckout() is not { } folder || Path.GetRelativePath(folder, Environment.CurrentDirectory) != ".")
+        {
             throw new FlowException("Open the original Studio Flow folder for this setup.");
+        }
+
         if (!Guid.TryParseExact(Environment.GetEnvironmentVariable("CODEX_THREAD_ID"), "D", out var thread) || thread == Guid.Empty)
+        {
             throw new FlowException("Return to the original local setup conversation.");
+        }
+
         if (Environment.GetEnvironmentVariable("STUDIOFLOW_DATA") is not { } data || !Path.IsPathFullyQualified(data) ||
             data.StartsWith(@"\\", StringComparison.Ordinal) || data.StartsWith("//", StringComparison.Ordinal) ||
             !int.TryParse(Environment.GetEnvironmentVariable("STUDIOFLOW_PORT"), out var port) || port is < 1024 or > 65535)
+        {
             throw new FlowException("Use the site and folder from the original setup.");
+        }
+
         data = Path.GetFullPath(data);
         var current = LocalFiles.Optional<SetupSession>(LocalFiles.Under(data, "setup/active.json"));
         if (current is null || draft is not null && current.Draft?.Id != draft ||
             current.Thread != Guid.Empty && current.Thread != thread || current.PendingThread is Guid reserved && reserved != thread)
+        {
             throw new FlowException("Return to the original setup conversation.");
+        }
+
         if (current.Draft is { } original)
         {
             var path = LocalFiles.Under(data, $"setup/draft-{original.Id:N}.json");
@@ -65,7 +83,9 @@ public sealed class SetupHandoff
                 LocalFiles.Read<JsonElement>(path) is not { ValueKind: JsonValueKind.Object } facts ||
                 !facts.TryGetProperty("site", out var site) || site.ValueKind != JsonValueKind.String ||
                 !site.ValueEquals($"http://127.0.0.1:{port}"))
+            {
                 throw new FlowException("Use the original Studio Flow site and folder for this setup.");
+            }
         }
         return new SetupHandoff(folder, data, port).Send(thread, draft, choice, ct);
     }
@@ -89,7 +109,11 @@ public sealed class SetupHandoff
             {
                 if (LastReply() is { } reply && reply.Id == request.Id)
                 {
-                    if (reply.Problem is { } problem) throw new FlowException(problem);
+                    if (reply.Problem is { } problem)
+                    {
+                        throw new FlowException(problem);
+                    }
+
                     return;
                 }
                 await Task.Delay(200, timeout.Token);
@@ -103,7 +127,11 @@ public sealed class SetupHandoff
 
     public async Task Receive(BootstrapProject bootstrap, CancellationToken ct)
     {
-        if (!File.Exists(Path.Join(folder, name))) { pending = null; return; }
+        if (!File.Exists(Path.Join(folder, name)))
+        {
+            pending = null;
+            return;
+        }
         // Saving a link or review changes the signed snapshot. Retry only its receipt if Windows held it open.
         if (pending is not null)
         {
@@ -113,26 +141,47 @@ public sealed class SetupHandoff
         byte[] packet;
         using (var input = new FileStream(Inbox, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         {
-            if (input.Length is <= 32 or > 131072) return;
+            if (input.Length is <= 32 or > 131072)
+            {
+                return;
+            }
+
             packet = new byte[input.Length];
             input.ReadExactly(packet);
         }
-        if (!CryptographicOperations.FixedTimeEquals(packet.AsSpan(0, 32), Stamp(packet.AsSpan(32)))) return;
+        if (!CryptographicOperations.FixedTimeEquals(packet.AsSpan(0, 32), Stamp(packet.AsSpan(32))))
+        {
+            return;
+        }
+
         var request = JsonSerializer.Deserialize<Request>(packet.AsSpan(32), LocalFiles.Json);
         if (request is null || request.Id == Guid.Empty || request.Thread == Guid.Empty ||
             request.Id == LastReply()?.Id ||
-            DateTimeOffset.UtcNow - request.Created > TimeSpan.FromSeconds(75) || request.Created > DateTimeOffset.UtcNow) return;
+            DateTimeOffset.UtcNow - request.Created > TimeSpan.FromSeconds(75) || request.Created > DateTimeOffset.UtcNow)
+        {
+            return;
+        }
 
         string? problem = null;
         try
         {
             if (request is { Draft: Guid draft, Choice: null })
+            {
                 await bootstrap.Link(request.Thread, draft, ct);
+            }
             else if (request is { Draft: null, Choice: { } choice })
+            {
                 await bootstrap.Propose(request.Thread, choice, ct);
-            else throw new FlowException("Check the setup request in the original conversation.");
+            }
+            else
+            {
+                throw new FlowException("Check the setup request in the original conversation.");
+            }
         }
-        catch (FlowException error) { problem = error.Message; }
+        catch (FlowException error)
+        {
+            problem = error.Message;
+        }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             problem = "The setup check timed out. Try again in this conversation.";

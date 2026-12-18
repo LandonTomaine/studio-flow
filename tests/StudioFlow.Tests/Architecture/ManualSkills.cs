@@ -8,7 +8,11 @@ public sealed class ManualSkills
         var lines = yaml.ReplaceLineEndings("\n").Split('\n')
             .Where(line => !string.IsNullOrWhiteSpace(line) && !line.TrimStart().StartsWith('#')).ToArray();
         if (lines.Count(line => line.TrimEnd() == "policy:") != 1 ||
-            lines.Count(line => line.TrimStart().StartsWith("allow_implicit_invocation:")) != 1) return false;
+            lines.Count(line => line.TrimStart().StartsWith("allow_implicit_invocation:")) != 1)
+        {
+            return false;
+        }
+
         return lines.SkipWhile(line => line.TrimEnd() != "policy:").Skip(1).TakeWhile(line => line.StartsWith(' '))
             .Any(line => line.TrimEnd() == "  allow_implicit_invocation: false");
     }
@@ -38,8 +42,10 @@ public sealed class ManualSkills
             .Concat(new[] { ".agents/skills/deliver-ticket/SKILL.md", "docs/working/delivery.md", "tools/bootstrap-hook.mjs",
                 "src/StudioFlow.Runner/Program.cs" }.Select(file => Path.Join(root, file)));
         foreach (var path in paths)
+        {
             Assert.True(!File.ReadAllText(path).Contains(name, StringComparison.OrdinalIgnoreCase),
                 $"[SFSKILL003] {Path.GetRelativePath(root, path)} · Keep {name} out of automatic delivery. See docs/skills.md.");
+        }
     }
 
     [Theory]

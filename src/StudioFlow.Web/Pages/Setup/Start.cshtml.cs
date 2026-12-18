@@ -12,8 +12,14 @@ public sealed class SetupModel(Studio studio) : PageModel
 
     public async Task OnGetAsync(CancellationToken ct)
     {
-        try { Setup = await studio.Bootstrap.Handle(SetupAction.Check, ct); }
-        catch (FlowException) { Setup = new(SetupState.WrongSession); }
+        try
+        {
+            Setup = await studio.Bootstrap.Handle(SetupAction.Check, ct);
+        }
+        catch (FlowException)
+        {
+            Setup = new(SetupState.WrongSession);
+        }
     }
 
     public Task<IActionResult> OnPostInstallAsync(CancellationToken ct) => RequestAction(SetupAction.Install, ct);
@@ -24,8 +30,14 @@ public sealed class SetupModel(Studio studio) : PageModel
 
     private async Task<IActionResult> RequestAction(SetupAction action, CancellationToken ct, Guid? retryId = null)
     {
-        try { TempData["Notice"] = (await studio.Bootstrap.Handle(action, ct, retryId)).Notice; }
-        catch (FlowException ex) { TempData["Notice"] = ex.Message; }
+        try
+        {
+            TempData["Notice"] = (await studio.Bootstrap.Handle(action, ct, retryId)).Notice;
+        }
+        catch (FlowException ex)
+        {
+            TempData["Notice"] = ex.Message;
+        }
         return RedirectToPage();
     }
 

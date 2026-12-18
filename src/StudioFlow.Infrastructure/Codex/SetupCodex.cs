@@ -68,7 +68,10 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
         var proof = new DraftCheck();
         var state = await Check(candidate, ct, null, proof);
         if (state is SetupState.Waiting or SetupState.Pending or SetupState.Unavailable)
+        {
             state = proof.MatchesPreview || proof.First is not null ? SetupState.Waiting : SetupState.WrongSession;
+        }
+
         return new(state, proof.First, proof.Later);
     }
 
@@ -79,36 +82,75 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
         var token = deadline.Token;
         try
         {
-            if (folder is null || !File.Exists(Path.Join(folder, Market))) return SetupState.CheckFolder;
-            if (channel is null && OperatingSystem.IsWindows() && !HasDesktop()) return SetupState.InstallCodex;
+            if (folder is null || !File.Exists(Path.Join(folder, Market)))
+            {
+                return SetupState.CheckFolder;
+            }
+
+            if (channel is null && OperatingSystem.IsWindows() && !HasDesktop())
+            {
+                return SetupState.InstallCodex;
+            }
+
             if (channel is null && CodexAppServerPath.Locate() is null)
+            {
                 return SetupState.InstallCli;
-            if (!await (health ?? Healthy)(token)) return SetupState.SiteUnavailable;
+            }
+
+            if (!await (health ?? Healthy)(token))
+            {
+                return SetupState.SiteUnavailable;
+            }
+
             await using var client = channel?.Invoke() ?? new AppServer();
             var hello = await client.Connect(folder, token);
             var home = hello.Text("codexHome");
             if (home is null || !Path.IsPathFullyQualified(home) || hello.Text("platformFamily") !=
-                (OperatingSystem.IsWindows() ? "windows" : "unix")) return SetupState.Unavailable;
+                (OperatingSystem.IsWindows() ? "windows" : "unix"))
+            {
+                return SetupState.Unavailable;
+            }
+
             var response = await client.Call("account/read", new { refreshToken = false }, token);
             var account = response.Part("account");
             var user = response.Text("userId") ?? account.Text("email");
-            if (account.Text("type") != "chatgpt" || string.IsNullOrWhiteSpace(user)) return SetupState.SignIn;
+            if (account.Text("type") != "chatgpt" || string.IsNullOrWhiteSpace(user))
+            {
+                return SetupState.SignIn;
+            }
+
             var binding = Digest.Of(folder, data, home, user, Origin);
-            if (session is not null && session.Binding != binding) return SetupState.WrongSession;
+            if (session is not null && session.Binding != binding)
+            {
+                return SetupState.WrongSession;
+            }
+
             var list = await client.Call("skills/list", new { cwds = new[] { folder }, forceReload = true }, token);
             var state = Discover(home, list, out var path);
-            if (state != SetupState.Ready) return state;
+            if (state != SetupState.Ready)
+            {
+                return state;
+            }
+
             if (session?.SkillPath is { } known && !SameFolder(path, known) &&
                 !(session.Draft is null && SameFolder(known, LocalFiles.Under(home, "plugins/cache/studio-flow-local/studio-flow/1.0.3/" + Entry))))
+            {
                 return SetupState.WrongSession;
+            }
 
             if (session?.Draft is { } draft)
             {
                 if (draft.Id == Guid.Empty || !SameFolder(draft.Folder, folder) ||
                     !SameFolder(draft.Reference, Reference(draft.Id)) || draft.Digest != Digest.Of(LocalFiles.ReadText(draft.Reference)))
+                {
                     return SetupState.WrongSession;
+                }
+
                 if (session.Turn is null && proof is null)
+                {
                     return session.PendingThread is null ? SetupState.Draft : SetupState.Pending;
+                }
+
                 return await CheckDraft(client, session, folder, proof, token);
             }
 
@@ -116,26 +158,43 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
             {
                 var read = await client.Call("thread/read", new { threadId = session.Thread, includeTurns = true }, token);
                 var prior = Match(session, folder, read.Part("thread"));
-                if (prior != SetupState.Unsent || prepare is null) return prior;
+                if (prior != SetupState.Unsent || prepare is null)
+                {
+                    return prior;
+                }
             }
-            if (prepare is null) return SetupState.Ready;
+            if (prepare is null)
+            {
+                return SetupState.Ready;
+            }
 
             // Prepare only local facts. A conversation must prove its own identity after the developer sends the text.
             var id = Guid.NewGuid();
             var reference = Reference(id);
-            if (reference.Any(char.IsControl) || reference.Contains('"')) return SetupState.CheckFolder;
+            if (reference.Any(char.IsControl) || reference.Contains('"'))
+            {
+                return SetupState.CheckFolder;
+            }
+
             LocalFiles.Write(reference, Context(folder), overwrite: false);
             var next = new SetupDraft(id, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), folder, reference,
                 Digest.Of(LocalFiles.ReadText(reference)));
             prepare(new(session?.Thread ?? Guid.Empty, binding, RetryId: session?.RetryId, SkillPath: path, Draft: next));
             return SetupState.Draft;
         }
-        catch (HttpRequestException) { return SetupState.SiteUnavailable; }
+        catch (HttpRequestException)
+        {
+            return SetupState.SiteUnavailable;
+        }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        { return session is null ? SetupState.Unavailable : SetupState.Pending; }
+        {
+            return session is null ? SetupState.Unavailable : SetupState.Pending;
+        }
         catch (Exception e) when (e is IOException or InvalidOperationException or JsonException or KeyNotFoundException
             or UnauthorizedAccessException or ArgumentException or FlowException or System.Security.SecurityException)
-        { return session is null ? SetupState.Unavailable : SetupState.Pending; }
+        {
+            return session is null ? SetupState.Unavailable : SetupState.Pending;
+        }
     }
 
     private string Reference(Guid id) => LocalFiles.Under(data, $"setup/draft-{id:N}.json");
@@ -166,8 +225,10 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
     private static bool MatchesRequest(SetupSession session, JsonElement[] input)
     {
         if (session.SkillPath is { } path)
+        {
             return input is [var skill] && skill.Text("type") == "skill" && skill.Text("name") == Skill &&
                 skill.Text("path") == path;
+        }
 
         // Read old receipts without keeping the retired instructions in the launcher.
         const string previousRequest = "B2B0BC93C1A333A3B3D5955992E557332ADEC43C0F654524EB01F24DE2A96296";
@@ -193,7 +254,10 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
         DraftCheck? proof, CancellationToken ct)
     {
         if (session.Thread == Guid.Empty || session.SkillPath is not { } skill || session.Draft is not { } draft)
+        {
             return SetupState.WrongSession;
+        }
+
         var read = await client.Call("thread/read", new { threadId = session.Thread, includeTurns = false }, ct);
         var thread = read.Part("thread");
         if (thread.Text("id") != session.Thread.ToString("D") || !SameFolder(thread.Text("cwd"), folder) ||
@@ -203,39 +267,74 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
             thread.Part("parentThreadId").ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined) ||
             session.RetryId is null && (thread.Part("createdAt").ValueKind != JsonValueKind.Number ||
                 !thread.Part("createdAt").TryGetInt64(out var created) || created < draft.Created))
+        {
             return SetupState.WrongSession;
+        }
 
-        if (proof is not null) proof.MatchesPreview = SameInvocation(thread.Text("preview"), draft.Invocation);
+        if (proof is not null)
+        {
+            proof.MatchesPreview = SameInvocation(thread.Text("preview"), draft.Invocation);
+        }
 
         // Always verify the first user message in this single known thread, even on resume.
         var page = await TurnPage(client, session.Thread, "asc", null, ct);
-        if (page.Rows("data") is not [var first]) return SetupState.Waiting;
+        if (page.Rows("data") is not [var first])
+        {
+            return SetupState.Waiting;
+        }
+
         var items = first.Rows("items");
         if (first.Text("itemsView") is not (null or "full") || items.Length == 0 && session.Turn is null)
+        {
             return SetupState.Waiting;
+        }
+
         var original = session.Turn ?? session.PendingTurn;
         if (first.Text("id") is not { } id || string.IsNullOrWhiteSpace(id) || original is not null && original != id ||
             items.Where(i => i.Text("type") == "userMessage").ToArray() is not [var request])
+        {
             return SetupState.WrongSession;
+        }
+
         var input = request.Rows("content");
         if (input is not [var text, ..] || text.Text("type") != "text" || !SameInvocation(text.Text("text"), draft.Invocation) ||
             input.Length != 1 && !(input.Length == 2 && input[1].Text("type") == "skill" &&
                 input[1].Text("name") == Skill && SameFolder(input[1].Text("path"), skill)))
+        {
             return SetupState.WrongSession;
-        if (proof is not null) proof.First = id;
-        if (first.Text("status") is not ("completed" or "failed" or "interrupted")) return SetupState.Waiting;
+        }
+
+        if (proof is not null)
+        {
+            proof.First = id;
+        }
+
+        if (first.Text("status") is not ("completed" or "failed" or "interrupted"))
+        {
+            return SetupState.Waiting;
+        }
+
         if (session.Later is { } saved)
         {
             // An interrupted setup can already have a confirmed reply from a later turn.
             if (string.IsNullOrWhiteSpace(saved.Cursor) || string.IsNullOrWhiteSpace(saved.Turn) || saved.Turn == id)
+            {
                 return SetupState.WrongSession;
+            }
+
             var result = await TurnPage(client, session.Thread, "asc", saved.Cursor, ct);
             return result.Rows("data") is [var turn] && turn.Text("id") == saved.Turn &&
                 Replied(turn) ? SetupState.Continue : SetupState.WrongSession;
         }
-        if (Replied(first)) return SetupState.Continue;
+        if (Replied(first))
+        {
+            return SetupState.Continue;
+        }
+
         if (proof is null || string.IsNullOrEmpty(page.Text("nextCursor")))
+        {
             return SetupState.Waiting;
+        }
 
         // Recover a failed or interrupted first reply only in the validated conversation.
         string? cursor = null;
@@ -243,14 +342,21 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
         {
             var recent = await TurnPage(client, session.Thread, "desc", cursor, ct);
             if (recent.Rows("data") is not [var turn] || turn.Text("id") is not { } later ||
-                string.IsNullOrWhiteSpace(later) || later == id) break;
+                string.IsNullOrWhiteSpace(later) || later == id)
+            {
+                break;
+            }
+
             if (Replied(turn) && recent.Text("backwardsCursor") is { } anchor && !string.IsNullOrWhiteSpace(anchor))
             {
                 proof.Later = new(later, anchor);
                 return SetupState.Continue;
             }
             cursor = recent.Text("nextCursor");
-            if (string.IsNullOrWhiteSpace(cursor)) break;
+            if (string.IsNullOrWhiteSpace(cursor))
+            {
+                break;
+            }
         }
         return SetupState.Waiting;
     }
@@ -262,21 +368,45 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
     internal static SetupState Match(SetupSession session, string folder, JsonElement thread)
     {
         if (session.Thread == Guid.Empty || thread.Text("id") != session.Thread.ToString("D") ||
-            !SameFolder(thread.Text("cwd"), folder)) return SetupState.WrongSession;
+            !SameFolder(thread.Text("cwd"), folder))
+        {
+            return SetupState.WrongSession;
+        }
+
         var turns = thread.Rows("turns");
         if (turns.Length == 0)
         {
             var status = thread.Part("status").Text("type");
-            if (status is not ("idle" or "notLoaded" or "active")) return SetupState.Pending;
+            if (status is not ("idle" or "notLoaded" or "active"))
+            {
+                return SetupState.Pending;
+            }
+
             return session is { RetryId: Guid id, Turn: null, Review: null } && id != Guid.Empty && status != "active"
                 && thread.Part("ephemeral").ValueKind == JsonValueKind.False ? SetupState.Unsent : SetupState.Waiting;
         }
         var first = turns[0];
-        if (first.ValueKind != JsonValueKind.Object) return SetupState.Pending;
-        if (session.Turn is not null && first.Text("id") != session.Turn) return SetupState.WrongSession;
-        if (first.Text("status") is not ("completed" or "failed" or "interrupted" or "inProgress")) return SetupState.Pending;
+        if (first.ValueKind != JsonValueKind.Object)
+        {
+            return SetupState.Pending;
+        }
+
+        if (session.Turn is not null && first.Text("id") != session.Turn)
+        {
+            return SetupState.WrongSession;
+        }
+
+        if (first.Text("status") is not ("completed" or "failed" or "interrupted" or "inProgress"))
+        {
+            return SetupState.Pending;
+        }
+
         if (first.Rows("items").Where(i => i.Text("type") == "userMessage").ToArray() is not [var request] ||
-            !MatchesRequest(session, request.Rows("content"))) return SetupState.WrongSession;
+            !MatchesRequest(session, request.Rows("content")))
+        {
+            return SetupState.WrongSession;
+        }
+
         return turns.Any(Replied) ? SetupState.Continue : SetupState.Waiting;
     }
 
@@ -284,26 +414,54 @@ internal sealed class SetupCodex(string? folder, string data, int port, Func<str
     {
         path = null;
         if (folder is null || response.Rows("data") is not [var details] || !SameFolder(details.Text("cwd"), folder))
+        {
             throw new FlowException("Check the Studio Flow folder.");
+        }
+
         var rows = details.Rows("skills").Where(s => s.Text("name") == Skill).ToArray();
-        if (rows.Length == 0) return details.Rows("errors").Length == 0 ? SetupState.Install : SetupState.Unavailable;
+        if (rows.Length == 0)
+        {
+            return details.Rows("errors").Length == 0 ? SetupState.Install : SetupState.Unavailable;
+        }
+
         if (rows is not [var skill] || skill.Text("pluginId") != Plugin || skill.Text("scope") != "user")
+        {
             return SetupState.Unavailable;
-        if (skill.Part("enabled").ValueKind == JsonValueKind.False) return SetupState.Enable;
-        if (skill.Part("enabled").ValueKind != JsonValueKind.True) return SetupState.Unavailable;
+        }
+
+        if (skill.Part("enabled").ValueKind == JsonValueKind.False)
+        {
+            return SetupState.Enable;
+        }
+
+        if (skill.Part("enabled").ValueKind != JsonValueKind.True)
+        {
+            return SetupState.Unavailable;
+        }
+
         var source = LocalFiles.Under(folder, Package);
         var manifest = ".codex-plugin/plugin.json";
         using var doc = JsonDocument.Parse(LocalFiles.ReadText(LocalFiles.Under(source, manifest)));
         var version = doc.RootElement.Text("version");
-        if (!Version.TryParse(version, out _) || doc.RootElement.Text("name") != "studio-flow") return SetupState.CheckFolder;
+        if (!Version.TryParse(version, out _) || doc.RootElement.Text("name") != "studio-flow")
+        {
+            return SetupState.CheckFolder;
+        }
+
         var installed = LocalFiles.Under(home, $"plugins/cache/studio-flow-local/studio-flow/{version}");
         var expected = LocalFiles.Under(installed, Entry);
-        if (!SameFolder(skill.Text("path"), expected)) return SetupState.Update;
+        if (!SameFolder(skill.Text("path"), expected))
+        {
+            return SetupState.Update;
+        }
+
         foreach (var file in new[] { manifest, Entry, "skills/bootstrap-project/references/checklist.md" })
         {
             var target = LocalFiles.Under(installed, file);
             if (!File.Exists(target) || LocalFiles.ReadText(target) != LocalFiles.ReadText(LocalFiles.Under(source, file)))
+            {
                 return SetupState.Update;
+            }
         }
         path = expected;
         return SetupState.Ready;

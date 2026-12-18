@@ -55,7 +55,11 @@ public sealed class ReviewerScopeTests
                 Assert.Equal(f.Original, saved.Review?.Thread);
                 Assert.Equal(requested == Reviewer.AutoReview ? "auto_review" : "user", args["approvalsReviewer"]);
             }
-            else Assert.DoesNotContain("approvalsReviewer", args);
+            else
+            {
+                Assert.DoesNotContain("approvalsReviewer", args);
+            }
+
             return requested ?? f.CurrentReviewer;
         };
         f.OnTurn = run =>
@@ -105,8 +109,16 @@ public sealed class ReviewerScopeTests
         var (driver, id) = await Select(f);
         f.Reply = (_, requested) =>
         {
-            if (reason == "reset" && requested == Reviewer.User) return Reviewer.AutoReview;
-            if (f.Requests.Count == 5) return reason == "unknown" ? Reviewer.Unknown : Reviewer.AutoReview;
+            if (reason == "reset" && requested == Reviewer.User)
+            {
+                return Reviewer.AutoReview;
+            }
+
+            if (f.Requests.Count == 5)
+            {
+                return reason == "unknown" ? Reviewer.Unknown : Reviewer.AutoReview;
+            }
+
             return requested ?? f.CurrentReviewer;
         };
         await driver.Handle(id, default);

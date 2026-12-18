@@ -53,7 +53,11 @@ public sealed record Quality(string Target, string? Source, string? Stamp, bool 
                 decision = pending ? "Needs review" : label;
                 note = pending ? $"Proposed {label} · {evidence}" : evidence;
             }
-            else if (found.Length > 0) note = "Check for a duplicate choice, missing reason or missing evidence.";
+            else if (found.Length > 0)
+            {
+                note = "Check for a duplicate choice, missing reason or missing evidence.";
+            }
+
             var detected = check.Signal?.Split('|').Any(s => repo.Inspection.Found.Any(f =>
                 f.Contains(s, StringComparison.OrdinalIgnoreCase))) == true;
             return new(check, decision, note, found.Length > 0 || detected);

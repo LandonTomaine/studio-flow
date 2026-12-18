@@ -87,7 +87,11 @@ public sealed class CheckpointTests
         pilot.CaseDenied = cause == "permission";
         pilot.CaseMatches = cause != "content";
         pilot.Unavailable = cause == "board";
-        if (cause == "link") pilot.Story = pilot.Story with { Tests = [] };
+        if (cause == "link")
+        {
+            pilot.Story = pilot.Story with { Tests = [] };
+        }
+
         var issue = await Assert.ThrowsAsync<FlowException>(() => Prepare.Handle(Pilot.Work, 10, [], default));
         Assert.Contains("publication pending", issue.Message);
         var view = ReadFeature.Describe(10, pilot.Data, pilot.Proof);

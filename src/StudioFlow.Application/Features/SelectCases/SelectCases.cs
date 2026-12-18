@@ -8,7 +8,10 @@ public sealed class SelectCases(IFeatureFiles files)
     {
         var data = files.Read(project, id);
         if (fingerprints.Any(hash => !data.Cases.Any(c => c.Fingerprint == hash)))
+        {
             throw new FlowException("A case changed. Check the latest draft and select it again.");
+        }
+
         files.Select(project, id, fingerprints.Distinct().ToArray());
     }
 }

@@ -42,14 +42,24 @@ public sealed class AzureQueries(HttpClient client, IEntraAccess access)
             using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = body is not byte[] });
             return document.RootElement.Clone();
         }
-        catch (JsonException) when (body is byte[]) { throw new FlowException("Azure returned an invalid upload response."); }
-        catch (JsonException) { throw new FlowException("Azure DevOps returned an unexpected response. Check the organization and sign-in."); }
+        catch (JsonException) when (body is byte[])
+        {
+            throw new FlowException("Azure returned an invalid upload response.");
+        }
+        catch (JsonException)
+        {
+            throw new FlowException("Azure DevOps returned an unexpected response. Check the organization and sign-in.");
+        }
     }
 
     public async Task<string> Attachment(Scope scope, string url, CancellationToken ct)
     {
         var bytes = await AttachmentBytes(scope, url, ct);
-        if (bytes.Length > 2_000_000) throw new FlowException("The linked document exceeds the preview limit.");
+        if (bytes.Length > 2_000_000)
+        {
+            throw new FlowException("The linked document exceeds the preview limit.");
+        }
+
         return System.Text.Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
     }
 
@@ -58,7 +68,10 @@ public sealed class AzureQueries(HttpClient client, IEntraAccess access)
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
             || !uri.AbsolutePath.Contains("/_apis/wit/attachments/", StringComparison.OrdinalIgnoreCase)
             || !Guid.TryParse(uri.Segments.Last(), out _))
+        {
             throw new FlowException("Expected an Azure DevOps attachment.");
+        }
+
         return Read(scope, url, null, ct);
     }
 
@@ -70,12 +83,21 @@ public sealed class AzureQueries(HttpClient client, IEntraAccess access)
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.Host != "dev.azure.com"
             || !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Segments.Length < 3
             || !Uri.UnescapeDataString(uri.Segments[1].TrimEnd('/')).Equals(scope.Organization, StringComparison.OrdinalIgnoreCase))
+        {
             throw new FlowException("Only the configured Azure DevOps Services organization can receive this request.");
+        }
+
         using var request = new HttpRequestMessage(patch ? HttpMethod.Patch : body is null ? HttpMethod.Get : HttpMethod.Post, uri);
         if (body is byte[] bytes)
+        {
             request.Content = new ByteArrayContent(bytes) { Headers = { ContentType = new MediaTypeHeaderValue("application/octet-stream") } };
-        else if (body is not null) request.Content = JsonContent.Create(body,
+        }
+        else if (body is not null)
+        {
+            request.Content = JsonContent.Create(body,
             patch ? new MediaTypeHeaderValue("application/json-patch+json") : null);
+        }
+
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await access.Get(scope.Tenant, ct));
         request.Headers.Add("X-TFS-FedAuthRedirect", "Suppress");
         request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
@@ -92,18 +114,35 @@ public sealed class AzureQueries(HttpClient client, IEntraAccess access)
                 throw new FlowException($"Azure DevOps denied {operation} ({(int)response.StatusCode}). {help}", denied: true);
             }
             if (patch && response.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict or HttpStatusCode.BadRequest)
+            {
                 throw new FlowException("The story changed or the board rejected the update. Verify the live column and revision before resuming.", denied: true);
+            }
+
             if (!response.IsSuccessStatusCode)
+            {
                 throw new FlowException($"Azure DevOps returned HTTP {(int)response.StatusCode} for {uri.AbsolutePath.Split("/_apis/").Last()}. Check the selected team, scope and permissions.");
+            }
+
             if (complete && (response.Headers.Contains("x-ms-continuationtoken") || response.Headers.Contains("x-ms-continuation-token")))
+            {
                 throw new FlowException("Only part of the PR policy list was returned. Confirm all required checks before continuing.");
+            }
+
             if (response.Headers.Age is { TotalSeconds: > 30 })
+            {
                 throw new FlowException("Azure DevOps returned stale data. Refresh the team connection.");
+            }
+
             return await response.Content.ReadAsByteArrayAsync(ct);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        { throw new FlowException("Azure DevOps timed out. Check the connection."); }
-        catch (HttpRequestException) { throw new FlowException("Azure DevOps could not be reached. Check the network."); }
+        {
+            throw new FlowException("Azure DevOps timed out. Check the connection.");
+        }
+        catch (HttpRequestException)
+        {
+            throw new FlowException("Azure DevOps could not be reached. Check the network.");
+        }
     }
 }
 

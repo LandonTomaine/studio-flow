@@ -32,13 +32,18 @@ public sealed class LocalFiles
     public static string Under(string root, string relative)
     {
         if (!Path.IsPathFullyQualified(root) || !RegisterProject.SafeRelative(relative))
+        {
             throw new FlowException("Use an absolute checkout path and safe repository-relative paths.");
+        }
+
         var current = Path.GetFullPath(root);
         foreach (var part in relative.Split('/', '\\'))
         {
             current = Path.Combine(current, part);
             if ((Directory.Exists(current) || File.Exists(current)) && File.GetAttributes(current).HasFlag(FileAttributes.ReparsePoint))
+            {
                 throw new FlowException($"Refusing to follow a linked configuration or artifact at {part}.");
+            }
         }
         return current;
     }
@@ -49,7 +54,11 @@ public sealed class LocalFiles
         {
             // Readers of the old snapshot must not block an atomic replacement on Windows.
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            if (stream.Length > 2_000_000) throw new FlowException($"{Path.GetFileName(path)} is too large to preview.");
+            if (stream.Length > 2_000_000)
+            {
+                throw new FlowException($"{Path.GetFileName(path)} is too large to preview.");
+            }
+
             using var reader = new StreamReader(stream, new UTF8Encoding(false, true));
             return reader.ReadToEnd();
         }
@@ -100,7 +109,13 @@ public sealed class LocalFiles
         {
             throw new FlowException($"Cannot save {Path.GetFileName(path)}. Close anything holding the file open, then check write access and disk space.");
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally
+        {
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+        }
     }
 
     internal static void ReplaceWithRetry(string temporary, string path, bool overwrite, Action retryDelay)

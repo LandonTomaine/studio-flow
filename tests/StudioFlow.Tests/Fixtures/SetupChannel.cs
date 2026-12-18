@@ -63,12 +63,20 @@ internal sealed class SetupChannel(string root) : ISetupChannel
         }
     }
 
-    public SetupCodex Adapter(string? directory = null, int port = 5311) => new(Folder, directory ?? root, port, link => { Links.Add(link); return Desktop; },
+    public SetupCodex Adapter(string? directory = null, int port = 5311) => new(Folder, directory ?? root, port, link =>
+    {
+        Links.Add(link);
+        return Desktop;
+    },
         () => this, _ => Task.FromResult(Healthy));
 
     public Task<JsonElement> Connect(string folder, CancellationToken ct)
     {
-        if (!Connected || folder != Folder) throw new IOException("Test peer offline.");
+        if (!Connected || folder != Folder)
+        {
+            throw new IOException("Test peer offline.");
+        }
+
         return Task.FromResult(JsonSerializer.SerializeToElement(new
         {
             codexHome = Home,
@@ -78,7 +86,11 @@ internal sealed class SetupChannel(string root) : ISetupChannel
 
     public void Sent(string invocation, bool withSkill = false, bool existing = false)
     {
-        if (!existing) Thread = Guid.NewGuid();
+        if (!existing)
+        {
+            Thread = Guid.NewGuid();
+        }
+
         Empty = false;
         Preview = invocation;
         object text = new { type = "text", text = invocation };
@@ -90,8 +102,16 @@ internal sealed class SetupChannel(string root) : ISetupChannel
         var args = JsonSerializer.SerializeToElement(parameters);
         Calls.Add((method, args));
         if (method is "thread/read" or "thread/turns/list" &&
-            args.GetProperty("threadId").GetGuid() != Thread) throw new IOException("Wrong conversation.");
-        if (method == "thread/read" && ThreadUnavailable) throw new IOException("This conversation is not available here.");
+            args.GetProperty("threadId").GetGuid() != Thread)
+        {
+            throw new IOException("Wrong conversation.");
+        }
+
+        if (method == "thread/read" && ThreadUnavailable)
+        {
+            throw new IOException("This conversation is not available here.");
+        }
+
         object skill = new
         {
             name = SetupCodex.Skill,
@@ -144,11 +164,19 @@ internal sealed class SetupChannel(string root) : ISetupChannel
 
     private object Page(JsonElement args, object[] turns)
     {
-        if (Missing || turns.Length == 0) return new { data = Array.Empty<object>() };
+        if (Missing || turns.Length == 0)
+        {
+            return new { data = Array.Empty<object>() };
+        }
+
         var desc = args.GetProperty("sortDirection").GetString() == "desc";
         var cursor = args.GetProperty("cursor").GetString();
         var index = cursor is null ? (desc ? turns.Length - 1 : 0) : int.Parse(cursor.AsSpan("at-".Length));
-        if (index < 0 || index >= turns.Length) throw new IOException("History is incomplete.");
+        if (index < 0 || index >= turns.Length)
+        {
+            throw new IOException("History is incomplete.");
+        }
+
         var next = desc ? index - 1 : index + 1;
         return new
         {

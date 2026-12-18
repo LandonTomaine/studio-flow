@@ -54,7 +54,11 @@ public sealed class CheckoutTests
         Assert.Equal(home, joined.TargetPath("app"));
         Assert.Equal(Pilot.Remote, joined.Map.HomeRemote);
         Assert.Equal(multiple ? 2 : 1, joined.Directories.Count);
-        if (!multiple) return;
+        if (!multiple)
+        {
+            return;
+        }
+
         Assert.Equal(other, joined.TargetPath("api"));
         Assert.Equal(api, files.Get(project.Key).Map.Targets.Single(t => t.Name == "api"));
     }
@@ -77,8 +81,11 @@ public sealed class CheckoutTests
         await Init(path, queued.Remote, queued.Branch);
         var script = scenario == "failed" ? "throw Error('intentional')" : "";
         if (scenario != "empty")
+        {
             await File.WriteAllTextAsync(Path.Join(path, "behavior.test.mjs"),
                 "import test from 'node:test'; test('render',()=>{" + script + "});");
+        }
+
         await Git(path, "add", ".");
         await Git(path, "commit", "--allow-empty", "-qm", "Candidate");
         f.Revision = await Git(path, "rev-parse", "HEAD");
@@ -110,7 +117,9 @@ public sealed class CheckoutTests
                     }
                 });
                 foreach (var item in stream.Receive(done ? "item/completed" : "item/started", data))
+                {
                     await onEvent(item);
+                }
             }
             await Notify(false, null);
             var result = await Command.Run("node", ["--test"], cwd, default);
@@ -120,11 +129,17 @@ public sealed class CheckoutTests
                 foreach (string delta in output.Chunk(3).Select(chars => new string(chars)))
                 {
                     var data = JsonSerializer.SerializeToElement(new { threadId = thread, turnId = "turn-1", itemId = "test-1", delta });
-                    foreach (var item in stream.Receive("item/commandExecution/outputDelta", data)) await onEvent(item);
+                    foreach (var item in stream.Receive("item/commandExecution/outputDelta", data))
+                    {
+                        await onEvent(item);
+                    }
                 }
             }
             if (scenario == "changed")
+            {
                 await Git(path, "commit", "--allow-empty", "-qm", "Changed while testing");
+            }
+
             await Notify(true, result);
         };
         await f.Driver.Handle(queued.Id, default);

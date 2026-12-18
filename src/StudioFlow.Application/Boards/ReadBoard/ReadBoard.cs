@@ -22,12 +22,24 @@ public sealed class ReadBoard(ITeamBoard board, TimeProvider clock)
         try
         {
             if (!force && clock.GetUtcNow() - entry.LastAttempt < TimeSpan.FromSeconds(25))
+            {
                 return entry.View;
-            try { entry.View = new(await board.Read(scope, ct)); }
-            catch (FlowException ex) { entry.View = new(entry.View.Snapshot, ex.Message); }
+            }
+
+            try
+            {
+                entry.View = new(await board.Read(scope, ct));
+            }
+            catch (FlowException ex)
+            {
+                entry.View = new(entry.View.Snapshot, ex.Message);
+            }
             entry.LastAttempt = clock.GetUtcNow();
             return entry.View;
         }
-        finally { entry.Gate.Release(); }
+        finally
+        {
+            entry.Gate.Release();
+        }
     }
 }

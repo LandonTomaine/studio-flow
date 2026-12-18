@@ -142,13 +142,28 @@ public sealed class HandoffGateTests
         f.Page = f.Current();
         f.Writes.Deny = issue == "denied";
         f.Writes.IgnoreMove = issue == "ignored";
-        if (issue == "concurrent") f.Writes.BeforeWrite = () =>
+        if (issue == "concurrent")
+        {
+            f.Writes.BeforeWrite = () =>
             f.Pilot.Story = f.Pilot.Story with { Column = "Sign Off", Rev = 2 };
+        }
+
         f.BeforeReview = n =>
         {
-            if (n != 2) return;
-            if (issue == "manual-hold") f.Controls.Suspend(id, Hold.Paused);
-            if (issue == "recheck") f.Page = f.Current(CheckState.Pending);
+            if (n != 2)
+            {
+                return;
+            }
+
+            if (issue == "manual-hold")
+            {
+                f.Controls.Suspend(id, Hold.Paused);
+            }
+
+            if (issue == "recheck")
+            {
+                f.Page = f.Current(CheckState.Pending);
+            }
         };
         await Check(f);
         await Check(f);
@@ -274,8 +289,15 @@ public sealed class HandoffGateTests
         Assert.Equal(action == BoardAction.Advance, snapshot.ReadyForHandoff);
         var denied = f.Runs.Update(id, r => r with { Publication = r.Publication! with { Claimed = true, AccessDenied = true } });
         Assert.False(denied.ReadyForHandoff);
-        if (action == BoardAction.Advance) await f.Board.Advance(f.Project, snapshot, default);
-        else await f.Board.Report(snapshot, default);
+        if (action == BoardAction.Advance)
+        {
+            await f.Board.Advance(f.Project, snapshot, default);
+        }
+        else
+        {
+            await f.Board.Report(snapshot, default);
+        }
+
         Assert.Null(f.Runs.Get(id).Intent);
         Assert.Empty(f.Writes.Comments);
         Assert.Equal(0, f.Writes.Moves);

@@ -14,9 +14,15 @@ internal sealed class LocalRunnerStart(LocalFiles files) : IRunnerStart
     public void Start(Guid reservation)
     {
         if (BootstrapChat.FindCheckout() is not { } root || BootstrapChat.Helper(root, runner: true) is not { } dll)
+        {
             throw Missing();
+        }
+
         var dotnet = BootstrapChat.Host(root);
-        if (!File.Exists(dotnet) || !File.Exists(dll)) throw Missing();
+        if (!File.Exists(dotnet) || !File.Exists(dll))
+        {
+            throw Missing();
+        }
 
         var start = new ProcessStartInfo(dotnet)
         {
@@ -30,10 +36,15 @@ internal sealed class LocalRunnerStart(LocalFiles files) : IRunnerStart
         try
         {
             using var child = Process.Start(start);
-            if (child is null) throw Missing();
+            if (child is null)
+            {
+                throw Missing();
+            }
         }
         catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException)
-        { throw new FlowException("Couldn’t start the runner. Check access to this Studio Flow build and try again."); }
+        {
+            throw new FlowException("Couldn’t start the runner. Check access to this Studio Flow build and try again.");
+        }
     }
 
     private static FlowException Missing() => new("Check that you extracted the full Studio Flow folder or built the runner. Then start it here.");

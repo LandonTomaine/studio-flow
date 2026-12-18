@@ -15,7 +15,11 @@ public sealed class WorkItemQueuePreview(Workspace project, ProjectMembership me
 
     public string? ApprovedTarget(Ticket item)
     {
-        if (item.Parent is not int id) return null;
+        if (item.Parent is not int id)
+        {
+            return null;
+        }
+
         if (!checkpoints.TryGetValue(id, out var checkpoint))
         {
             try
@@ -23,7 +27,10 @@ public sealed class WorkItemQueuePreview(Workspace project, ProjectMembership me
                 var data = files.Read(project, id);
                 checkpoint = data.Pending is null ? data.Shared : null;
             }
-            catch (FlowException) { checkpoint = null; }
+            catch (FlowException)
+            {
+                checkpoint = null;
+            }
             checkpoints[id] = checkpoint;
         }
         return checkpoint?.RefinedTarget(item.Id, Digest.Story(item)) is { } target &&
@@ -33,19 +40,43 @@ public sealed class WorkItemQueuePreview(Workspace project, ProjectMembership me
     public string? Reason(Ticket ticket, BoardView browsing, BoardView registeredView, DateTimeOffset now)
     {
         if (!browsing.Connected || !registeredView.Connected || browsing.Snapshot is not { } board)
+        {
             return "Reconnect Azure DevOps to check this ticket.";
+        }
+
         if (registeredView.Snapshot is not { } registered || !CheckPosition.InScope(ticket, registered.Definition))
+        {
             return "This item is outside the area or iteration in Project Setup.";
+        }
+
         var parent = ticket.Parent is int id ? registeredView.Feature(id) : null;
         if (ticket.Parent.HasValue && parent is null)
+        {
             return "This ticket's Feature is outside the project's board scope.";
-        if (membership.Issue(project, ticket, registered.Definition, parent) is string issue) return issue;
+        }
+
+        if (membership.Issue(project, ticket, registered.Definition, parent) is string issue)
+        {
+            return issue;
+        }
+
         var check = CheckPosition.Evaluate(project.Map.Scope, ticket.Parent, ticket.Id,
             new Position(board.Definition, ticket, board.At), now);
-        if (!check.Allowed) return check.Message;
+        if (!check.Allowed)
+        {
+            return check.Message;
+        }
+
         if (ticket.Parent is not null)
+        {
             return ApprovedTarget(ticket) is null ? StorySelection.RefinementNeeded : null;
-        if (StorySelection.MissingCriteria(ticket) is string criteria) return criteria;
+        }
+
+        if (StorySelection.MissingCriteria(ticket) is string criteria)
+        {
+            return criteria;
+        }
+
         return project.Map.Targets.Length == 0 ? "Add a code repo in Project Setup before starting." : null;
     }
 }

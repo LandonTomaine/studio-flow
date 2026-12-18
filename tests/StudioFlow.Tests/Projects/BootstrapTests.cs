@@ -57,15 +57,33 @@ public sealed partial class BootstrapTests : IDisposable
     {
         switch (reason)
         {
-            case "offline": peer.Connected = false; break;
-            case "signed-out": peer.SignedIn = false; break;
-            case "site": peer.Healthy = false; break;
-            case "folder": peer.OtherFolder = scratch.Folder; break;
-            case "missing": peer.Installed = false; break;
-            case "disabled": peer.Enabled = false; break;
-            case "repo-only": peer.WrongScope = true; break;
-            case "stale": File.AppendAllText(peer.Skill, "changed"); break;
-            case "another-path": peer.OtherSkill = Path.Join(scratch.Folder, "SKILL.md"); break;
+            case "offline":
+                peer.Connected = false;
+                break;
+            case "signed-out":
+                peer.SignedIn = false;
+                break;
+            case "site":
+                peer.Healthy = false;
+                break;
+            case "folder":
+                peer.OtherFolder = scratch.Folder;
+                break;
+            case "missing":
+                peer.Installed = false;
+                break;
+            case "disabled":
+                peer.Enabled = false;
+                break;
+            case "repo-only":
+                peer.WrongScope = true;
+                break;
+            case "stale":
+                File.AppendAllText(peer.Skill, "changed");
+                break;
+            case "another-path":
+                peer.OtherSkill = Path.Join(scratch.Folder, "SKILL.md");
+                break;
         }
         Assert.Equal(expected, (await setup.Handle(SetupAction.Start, default)).State);
         Assert.DoesNotContain(peer.Calls, entry => entry.Method.EndsWith("/start", StringComparison.Ordinal));
@@ -134,7 +152,10 @@ public sealed partial class BootstrapTests : IDisposable
         Assert.Equal(scratch.Folder, facts.Text("STUDIOFLOW_DATA"));
         Assert.DoesNotContain("test-account", facts.GetRawText());
         foreach (var action in new[] { SetupAction.Check, SetupAction.Resume, SetupAction.Start, SetupAction.Retry })
+        {
             Assert.Equal(draft, (await OpenSetup().Handle(action, default)).Draft);
+        }
+
         Assert.Empty(peer.Links);
         Assert.All(peer.Calls, call => Assert.True(call.Method is "account/read" or "skills/list"));
         await Assert.ThrowsAsync<FlowException>(() => setup.Propose(peer.Thread, choice, default));
@@ -279,7 +300,10 @@ public sealed partial class BootstrapTests : IDisposable
         {
             Assert.Equal(Pilot.Scope.Tenant, tenant);
             if (Problem == "directory")
+            {
                 AzureCli.ReadResult(new(0, JsonSerializer.Serialize(new { tenant = Guid.NewGuid(), accessToken = "private-value" })), tenant, DateTimeOffset.UtcNow);
+            }
+
             return Task.FromResult("private-value");
         }
 
@@ -289,7 +313,11 @@ public sealed partial class BootstrapTests : IDisposable
             Assert.Equal("private-value", request.Headers.Authorization?.Parameter);
             var url = request.RequestUri!.AbsolutePath;
             Urls.Add(url);
-            if (Problem == "access") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+            if (Problem == "access")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+            }
+
             object reply = url switch
             {
                 "/example/_apis/connectionData" => new

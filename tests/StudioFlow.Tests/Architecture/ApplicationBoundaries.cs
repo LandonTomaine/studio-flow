@@ -36,9 +36,15 @@ internal static class ApplicationBoundaries
         var compilation = CSharpCompilation.Create("BoundaryCheck", [.. trees, CSharpSyntaxTree.ParseText(ImplicitImports)],
             references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         if (!fixture && compilation.GetTypeByMetadataName("StudioFlow.Application.Delivery.IRuns") is null)
+        {
             return ["[SFARCH005] src/StudioFlow.Application/Delivery/Run.cs — Cannot bind IRuns. Check the source selection and update the slice checks if the port moved."];
+        }
+
         if (!fixture && compilation.GetTypeByMetadataName(FeatureFiles) is null)
+        {
             return ["[SFARCH005] src/StudioFlow.Application/Features/Checkpoint.cs — Cannot bind IFeatureFiles. Check the source selection and update the slice checks if the port moved."];
+        }
+
         return trees.SelectMany(tree => Problems(compilation.GetSemanticModel(tree))).Distinct().ToArray();
     }
 
@@ -50,22 +56,38 @@ internal static class ApplicationBoundaries
             var path = import.Name?.ToString().Replace("global::", "");
             if (path?.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) == true ||
                 path?.StartsWith("StudioFlow.Infrastructure", StringComparison.Ordinal) == true)
+            {
                 yield return $"[SFARCH006] {tree.FilePath} · {path}. Define a port in Application and implement it in Infrastructure.";
+            }
         }
         foreach (var name in tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>())
         {
             var symbol = model.GetSymbolInfo(name).Symbol;
             var type = (symbol as INamedTypeSymbol ?? symbol?.ContainingType)?.ToDisplayString();
-            if (type is null) continue;
+            if (type is null)
+            {
+                continue;
+            }
+
             var line = name.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
             var location = $"{tree.FilePath}:{line}";
             if (Adapter(type))
+            {
                 yield return $"[SFARCH006] {location} · {type}. Define a port in Application and implement it in Infrastructure. See docs/development/backend.md.";
+            }
 
-            if (symbol is not IMethodSymbol method || Owners(type, method.Name) is not { } owners) continue;
+            if (symbol is not IMethodSymbol method || Owners(type, method.Name) is not { } owners)
+            {
+                continue;
+            }
+
             var caller = model.GetEnclosingSymbol(name.SpanStart)?.ContainingType?.ToDisplayString();
             var area = type == FeatureFiles ? "Features" : "Delivery";
-            if (owners.Any(owner => caller == $"StudioFlow.Application.{area}.{owner}.{owner}")) continue;
+            if (owners.Any(owner => caller == $"StudioFlow.Application.{area}.{owner}.{owner}"))
+            {
+                continue;
+            }
+
             var target = owners.Length == 0 ? "the CLI activity command" : string.Join(" or ", owners);
             yield return $"[SFARCH011] {location} · {type}.{method.Name}. Route this operation through {target}. See docs/development/backend.md.";
         }

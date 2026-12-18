@@ -110,9 +110,19 @@ public sealed partial class BootstrapTests
         await Link();
         await setup.Propose(peer.Thread, selected, default);
         var review = sessions.Current()!.Review!;
-        if (drift == "checkout") folders.Origins[api] = Pilot.Scope.Url + "/_git/web";
-        else if (drift == "missing") folders.Origins.Remove(api);
-        else reads.Problem = drift;
+        if (drift == "checkout")
+        {
+            folders.Origins[api] = Pilot.Scope.Url + "/_git/web";
+        }
+        else if (drift == "missing")
+        {
+            folders.Origins.Remove(api);
+        }
+        else
+        {
+            reads.Problem = drift;
+        }
+
         await Assert.ThrowsAsync<FlowException>(() => setup.Register(review.Id, default));
         Assert.Empty(projects.List());
         Assert.Equal(review.Id, sessions.Current()?.Review?.Id);

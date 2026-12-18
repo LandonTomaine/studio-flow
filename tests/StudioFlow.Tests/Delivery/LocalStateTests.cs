@@ -9,7 +9,11 @@ public sealed class LocalStateTests
     [Fact]
     public async Task RunState_ShouldSaveAtomically_WhenWindowsReaderBrieflyHoldsTheFile()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new RunnerFixture();
         var run = await fixture.Add();
         var path = Path.Join(fixture.Folder, "runs", $"{run.Id:N}.json");
