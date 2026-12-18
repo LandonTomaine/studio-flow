@@ -190,7 +190,7 @@ function warningLimits(cwd) {
 // against the reviewed snapshot and scan *every* source line for suppressions.
 // The manifest is static. Never generate it from the working tree at validation time.
 const protectedHashes = new Map([
-  ['.editorconfig', 'db92c2edde7a4452ad76af1d9f7b821f4ff2575a0497c0f5e7526ea925bc8b17'],
+  ['.editorconfig', '22bc82faf791df9fbcd00dc9be967fc5128a75a3179570f20fdb0b3335990f05'],
   ['.gitattributes', 'd60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c'],
   ['.gitignore', '5bc35c739641e2ee050a4e4d0626990bc6fc56bec668852f431789821ec43c23'],
   ['Directory.Build.props', '66108581f5d01b9ada03d9f1dba162371d48c9ce507c4443b833df2f9be250ac'],

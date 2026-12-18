@@ -15,3 +15,5 @@ indent_size = 2
 dotnet_sort_system_directives_first = true
 csharp_style_namespace_declarations = file_scoped:suggestion
 csharp_preserve_single_line_blocks = true
+csharp_prefer_braces = true:warning
+csharp_style_allow_embedded_statements_on_same_line_experimental = false:warning
