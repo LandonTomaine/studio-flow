@@ -14,7 +14,7 @@
         {
             <div class="row wrap story-action">
                 <a class="button primary" id="view-run-@run.Story" href="/projects/@run.Project/runs/@run.Id" aria-label="View run for @option.Item.Label #@run.Story" aria-describedby="status-@run.Story">View run <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
-                <strong id="status-@run.Story" class="@(run.Held || run.Stage == Stage.Blocked || run.PollError is not null || run.AwaitingPermission ? "warning" : "")">@run.Status</strong>
+                <strong id="status-@run.Story" class="@(run.NeedsAttention ? "warning" : "")">@run.Status</strong>
             </div>
         }
         else

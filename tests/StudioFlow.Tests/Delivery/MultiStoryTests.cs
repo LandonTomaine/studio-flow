@@ -10,6 +10,30 @@ namespace StudioFlow.Tests.Delivery;
 
 public sealed class MultiStoryTests
 {
+    [Theory]
+    [InlineData(DeliveryReport.WaitingReview, "1 in review")]
+    [InlineData(DeliveryReport.WaitingBoth, "1 in review")]
+    [InlineData(DeliveryReport.WaitingChecks, "1 awaiting checks")]
+    [InlineData(DeliveryReport.WaitingPublish, "1 PR to open")]
+    public async Task FeatureStatus_ShouldSeparateWaitsFromBlockers_WhenASiblingIsReady(DeliveryReport report, string expected)
+    {
+        using var f = new RunnerFixture { CodexDelivery = true };
+        f.RunTest = (run, send) => send(new("Delivery report", report.ToString(), f.Runs.Get(run.Id).ActiveTurn));
+        var ticket = await f.Add();
+        await f.Deliver(ticket.Id);
+        var wait = f.Runs.Get(ticket.Id);
+        var view = await new ReadFeature(f.Pilot).Handle(f.Project, 10, default);
+        var board = new BoardView(await f.Pilot.Read(Pilot.Scope, default));
+        var first = new QueueOption(f.Pilot.Story, "app", false, wait.Status, wait);
+        var blocked = wait with { Story = 12, Blocker = Blocker.Access, Message = "Permission denied" };
+        var second = new QueueOption(f.Pilot.Story with { Id = 12 }, "app", false, blocked.Status, blocked);
+        var ready = new QueueOption(f.Pilot.Story with { Id = 13 }, "app", true, "Ready", null);
+
+        var status = ShowDelivery.Status(view, [first, second, ready], board);
+
+        Assert.Equal($"1 needs attention · 1 ready to queue · {expected}", status);
+    }
+
     [Fact]
     public async Task FeatureStatus_ShouldKeepSiblingsVisible_WhenAStoryWaitsForReview()
     {

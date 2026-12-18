@@ -162,6 +162,7 @@ public sealed record Run(Guid Id, string Project, int? Feature, int Story, strin
             _ => "Choose Have Studio Flow check PR feedback to recheck the pull request."
         } : Message;
     public bool CanCheckPrFeedback => WaitingForDelivery && CodexReport != DeliveryReport.WaitingPublish;
+    public bool NeedsAttention => Held || AwaitingPermission || PollError is not null || Stage == Stage.Blocked && !WaitingForDelivery;
     public bool WaitingForDelivery => CodexDelivery && Stage == Stage.Blocked && !Held && !ReviewerLocked && !UnconfirmedTurn &&
         Blocker is null && Message is null && !PermissionStopped && !AwaitingPermission &&
         CodexReport is DeliveryReport.Waiting or DeliveryReport.WaitingReview or DeliveryReport.WaitingChecks or DeliveryReport.WaitingBoth or DeliveryReport.WaitingPublish;

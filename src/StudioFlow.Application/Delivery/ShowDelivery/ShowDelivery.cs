@@ -30,14 +30,19 @@ public sealed class ShowDelivery(IRuns runs, CheckReadiness readiness, TimeProvi
         if (runs.Length == 0) return ready > 0 ? "Choose a ticket" : "Check ticket readiness";
         if (runs.Length == 1 && ready == 0) return runs[0].Status;
 
-        var attention = runs.Count(r => r.Held || r.Stage == Stage.Blocked || r.PollError is not null || r.AwaitingPermission);
-        var watching = runs.Count(r => !r.Held && r.Stage == Stage.Watching && r.PollError is null);
-        var working = runs.Length - attention - watching;
-        var parts = new List<string>(4);
+        var active = runs.Where(r => !r.NeedsAttention).ToArray();
+        var attention = runs.Length - active.Length;
+        var watching = active.Count(r => r.Stage == Stage.Watching || r.CanCheckPrFeedback && r.CodexReport != DeliveryReport.WaitingChecks);
+        var checks = active.Count(r => r.WaitingForDelivery && r.CodexReport == DeliveryReport.WaitingChecks);
+        var unopened = active.Count(r => r.WaitingForDelivery && r.CodexReport == DeliveryReport.WaitingPublish);
+        var working = active.Length - watching - checks - unopened;
+        var parts = new List<string>();
         if (attention > 0) parts.Add(attention == 1 ? "1 needs attention" : $"{attention} need attention");
         if (ready > 0) parts.Add($"{ready} ready {action}");
         if (working > 0) parts.Add($"{working} in delivery");
         if (watching > 0) parts.Add($"{watching} in review");
+        if (checks > 0) parts.Add($"{checks} awaiting checks");
+        if (unopened > 0) parts.Add(unopened == 1 ? "1 PR to open" : $"{unopened} PRs to open");
         return string.Join(" · ", parts);
     }
 

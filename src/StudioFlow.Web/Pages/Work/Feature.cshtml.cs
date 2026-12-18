@@ -47,8 +47,9 @@ public sealed class FeatureModel(Studio studio, IDataProtectionProvider keys) : 
                 ? ("complete", "check", $"Complete · {status}")
                 : ("blocked", "blocked", $"Blocked · {status}");
         if (view.Step.Number == "5.2" && Options.Any(o => o.Existing is not null) &&
-              Options.All(o => !o.Allowed && o.Existing is not { Held: true } and not { AwaitingPermission: true } and not { WaitingForDelivery: true }))
-            return ("progress", "sync", status);
+              Options.All(o => !o.Allowed && o.Existing is not { NeedsAttention: true }))
+            return Options.Any(o => o.Existing is { WaitingForDelivery: true })
+                ? ("waiting", "waiting", status) : ("progress", "sync", status);
         if (view.Step.Number == "5.2" && Options.Any(o => o.NeedsSetup))
             return ("blocked", "blocked", "Blocked · finish project setup");
         var action = view.Files.Shared is null && view.Files.Pending is null ? "Confirm intake in Codex"

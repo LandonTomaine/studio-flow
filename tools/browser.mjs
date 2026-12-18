@@ -1949,6 +1949,7 @@ async function checkTicketOverride() {
   assert.equal(await page.locator('#thread-id, [data-handoff]').count(), 0);
   host.stdin.write('runner-allow-queue\n');
   await page.locator('[data-runner="Paused"]').waitFor();
+  await checkFeatureWaits();
   await checkBuildToValidate();
   const run = new URL(page.url()).pathname;
   await page.getByRole('link', { name: 'Feature #10', exact: true }).click();
@@ -1999,6 +2000,37 @@ async function checkTicketOverride() {
   await page.getByRole('link', { name: 'Feature #10', exact: true }).click();
   await page.locator('#view-run-11').waitFor();
 }
+async function checkFeatureWaits() {
+  const back = page.url();
+  await page.goto(origin + '/projects/pilot/features/10');
+  const snapshots = [];
+  for (const story of [11, 12]) {
+    const id = (await page.locator('#view-run-' + story).getAttribute('href')).split('/').at(-1);
+    const path = join(work, 'local', 'runs', id.replaceAll('-', '') + '.json');
+    const original = await readFile(path, 'utf8');
+    snapshots.push({ path, original });
+    const run = { ...JSON.parse(original), stage: 'Blocked', hold: 'None', message: null };
+    run.codexReport = 'WaitingReview';
+    if (story === 12) run.blocker = 'Access';
+    await replaceFixture(path, JSON.stringify(run));
+  }
+  await setFlag('bugs', true);
+  await useControl('#sync-now');
+  assert.match(
+    await page.locator('.current').innerText(),
+    /1 needs attention.*1 ready to queue.*1 in review/s,
+  );
+  assert.equal(await page.locator('#status-11').innerText(), 'Waiting for PR review');
+  assert.equal(await page.locator('#status-11.warning').count(), 0);
+  assert.equal(await page.locator('#status-12.warning').innerText(), 'Blocked');
+  assert.equal(await page.locator('#queue-13').isEnabled(), true);
+  await noOverflow();
+  for (const { path, original } of snapshots) await replaceFixture(path, original);
+  await setFlag('bugs', false);
+  await useControl('#sync-now');
+  await page.goto(back);
+}
+
 async function checkBuildToValidate() {
   // Today's queue delegates delivery to Codex and leaves Validate to people.
   // Exercise the existing recovery path separately with a pre-change fixture.
