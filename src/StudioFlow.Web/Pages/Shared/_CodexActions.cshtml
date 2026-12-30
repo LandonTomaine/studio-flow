@@ -1,0 +1,13 @@
+@using StudioFlow.Infrastructure.Codex
+@model (string? Folder, string Prompt, string Label, string TextId, bool ShowText)
+<div class="codex-actions">
+    <div class="row wrap">
+        @if (NativeCodex.DraftLink(Model.Folder, Model.Prompt) is { } link)
+        {
+            <a class="button primary" href="@link" rel="noreferrer">Open draft in Codex</a>
+        }
+        <button type="button" id="copy-@Model.TextId" class="link" data-copy="@Model.Prompt" data-copy-fallback="@Model.TextId" data-copied="Copied">@Model.Label</button>
+    </div>
+    <small>If the draft doesn’t open, copy the text and paste it into a new Local chat in this folder.</small>
+    <code id="@Model.TextId" hidden="@(!Model.ShowText)">@Model.Prompt</code>
+</div>

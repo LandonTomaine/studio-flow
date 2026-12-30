@@ -1,0 +1,30 @@
+@model (Workspace Project, Ticket Ticket, string? Warning)
+@{
+    var item = Model.Ticket;
+}
+<form class="row wrap" method="post" asp-page="/Work/Tickets" asp-page-handler="Cases" asp-route-key="@Model.Project.Key">
+    <input type="hidden" name="story" value="@item.Id"/>
+    <input type="hidden" name="revision" value="@item.Rev"/>
+    @if (item.Parent is int parent)
+    {
+        <input type="hidden" name="feature" value="@parent"/>
+    }
+    <button type="submit" class="link" id="qa-@item.Id" aria-label="Plan QA cases in Codex for @item.Label #@item.Id">Plan QA cases in Codex</button>
+    @if (item.Tests.Length == 0)
+    {
+        <small class="warning">No linked QA cases. You can add them later.</small>
+    }
+    else
+    {
+        <small class="case-links">Linked cases
+            @foreach (var id in item.Tests)
+            {
+                <a href="@Model.Project.Map.Scope.WorkItem(id)" target="_blank" rel="noopener">#@id</a>
+            }
+            @if (Model.Warning is not null)
+            {
+                <span class="warning">@Model.Warning</span>
+            }
+        </small>
+    }
+</form>

@@ -1,0 +1,74 @@
+@model QueueForm
+@{
+    var current = Model.Menu.Defaults;
+    var models = Model.Menu.Models;
+    var chosen = models.FirstOrDefault(m => m.Id == current.Model);
+    var levels = models.SelectMany(m => m.Efforts).Distinct().ToArray();
+    var id = Model.Id;
+    var review = Model.Menu.Catalog.Review;
+    var reviewer = Model.Story.HasValue ? current.Reviewer : Model.Menu.SelectedReviewer;
+    var manual = review?.Manual(current.Model) == true;
+}
+<div class="queue-options" id="choices-@id" data-choices>
+    <div class="queue-fields">
+        <label for="model-@id">Model
+            <select id="model-@id" name="model" required>
+                <option value="" selected="@(current.Model is null)">Choose a model</option>
+                @if (current.Model is not null && chosen is null)
+                {
+                    <option value="@current.Model" data-unavailable selected>@current.Model · unavailable</option>
+                }
+                @foreach (var choice in models)
+                {
+                    <option value="@choice.Id" selected="@(choice.Id == current.Model)">@choice.Name</option>
+                }
+            </select>
+        </label>
+        <label for="effort-@id">Reasoning level
+            <select id="effort-@id" name="effort" required aria-describedby="hint-@id">
+                <option value="" selected="@(current.Effort is null)">Choose a level</option>
+                @if (current.Effort is not null && !levels.Contains(current.Effort))
+                {
+                    <option data-models="" value="@current.Effort" selected>@current.Effort · unavailable</option>
+                }
+                @foreach (var level in levels)
+                {
+                    var valid = chosen?.Efforts.Contains(level) == true;
+                    var hide = !valid && current.Effort != level;
+                    var supports = string.Join(" ", models.Where(m => m.Efforts.Contains(level)).Select(m => m.Id));
+                    <option value="@level" selected="@(current.Effort == level)" data-models="@supports" hidden="@hide" disabled="@hide">@QueueForm.Reasoning(level)</option>
+                }
+            </select>
+        </label>
+        <label for="reviewer-@id">Reviewer
+            <select id="reviewer-@id" name="reviewer" required>
+                <option value="" selected="@(reviewer is null)">Choose a reviewer</option>
+                @if (review?.Auto == true)
+                {
+                    <option value="auto" selected="@(reviewer == Reviewer.AutoReview)">Auto-review</option>
+                }
+                else if (reviewer == Reviewer.AutoReview)
+                {
+                    <option value="auto" data-unavailable selected>Auto-review · unavailable</option>
+                }
+                @if (review is not null && (manual || models.Any(m => review.Manual(m.Id))))
+                {
+                    <option value="user" selected="@(reviewer == Reviewer.User)"
+                            data-requires-auto="@string.Join(" ", review.RequiresAuto)"
+                            hidden="@(!manual && reviewer != Reviewer.User)"
+                            disabled="@(!manual && reviewer != Reviewer.User)">Manual review</option>
+                }
+                else if (reviewer == Reviewer.User)
+                {
+                    <option value="user" data-unavailable selected>Manual review · unavailable</option>
+                }
+            </select>
+        </label>
+    </div>
+    <p class="help" id="hint-@id" data-choice-hint aria-live="polite">@(current.Model is null ? "Select a model to see its reasoning levels." : "")</p>
+    @if (Model.Menu.Problem is not null || !Model.Menu.CanChoose)
+    {
+        var message = Model.Menu.Problem ?? "Codex can’t confirm an available model and reviewer. Check your sign-in.";
+        <p class="warning" role="alert">@message <a id="retry-options-@id" href="?#@(Model.Story.HasValue ? "ticket-options-" + id : "queue-defaults")">Reload choices</a></p>
+    }
+</div>

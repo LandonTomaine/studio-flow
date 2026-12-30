@@ -1,0 +1,33 @@
+@model FeatureModel
+@{
+    var view = Model.View!;
+}
+<div id="cases" tabindex="-1">
+@if (view.Files.Cases.Length == 0) { <p>No case drafts in this checkout.</p> }
+else
+{
+    <form method="post" asp-page-handler="Select" asp-route-key="@Model.Workspace.Key" asp-route-id="@view.Id">
+        <input type="hidden" name="id" value="@view.Id" />
+    @foreach (var item in view.Files.Cases)
+    {
+        var decision = view.Decision(item);
+        <section class="case">
+            <label class="row">
+                <input type="checkbox" name="selected" value="@item.Fingerprint" id="case-@item.Key" checked="@view.Files.Selected.Contains(item.Fingerprint)"/>
+                @(decision?.PublishedId is not null ? "Case" : item.ExistingId.HasValue ? $"Update #{item.ExistingId}" : "Create") · @item.Title
+            </label>
+            <p>@item.Steps</p>
+            <p><b>Expected</b> · @item.Expected</p>
+            @if (decision?.PublishedId is int published)
+            {
+                <a href="@Model.Workspace.Map.Scope.WorkItem(published)" target="_blank" rel="noopener">@(decision.VerificationPending ? "Check" : "Published") #@published</a>
+                @if (decision.VerificationPending) { <small>Approved · publication pending</small> }
+            }
+            else { <small>@(decision is null ? "Draft · review required" : "Approved · publication pending")</small> }
+            <small>Manual case · no execution recorded</small>
+        </section>
+    }
+    <button class="button" type="submit" id="select-cases">Save selection for Codex</button>
+    </form>
+}
+</div>

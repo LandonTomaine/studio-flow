@@ -1,0 +1,26 @@
+@model (ProjectDraft Draft, string Source)
+@inject Studio Studio
+@{
+    var draft = Model.Draft;
+    var prompt = SetupGuide.Prompt(Studio, draft, Context.Request.Host.Port);
+    var label = draft.Action switch
+    {
+        "new-feature" => "New Feature",
+        "ticket" => "Plan a ticket",
+        "workflow" => "Continue Feature",
+        "setup-story" => "Draft setup story",
+        _ => throw new InvalidOperationException("This action needs its own project link.")
+    };
+}
+<div id="draft-@draft.Action" class="project-draft">
+    <form method="post" class="row wrap" asp-page="/Project" asp-page-handler="Draft" asp-route-key="@draft.Project">
+        <input type="hidden" name="source" value="@Model.Source" />
+        @if (draft.Feature is int feature) { <input type="hidden" name="feature" value="@feature"/> }
+        <button class="button @(Model.Source is "home" or "tickets" ? "" : "primary")" id="open-@draft.Action" type="submit" name="purpose" value="@draft.Action" aria-describedby="hint-@draft.Action">
+            @label in Codex <svg class="icon small" aria-hidden="true"><use href="/icons.svg#external"/></svg>
+        </button>
+        <button type="button" id="copy-@draft.Action" class="link" data-copy="@prompt" data-copy-fallback="text-@draft.Action" data-copied="Copied" aria-label="Copy @label text for Codex">Copy</button>
+    </form>
+    <code id="text-@draft.Action" hidden>@prompt</code>
+    <small id="hint-@draft.Action">Prepare a draft to review before you send.</small>
+</div>

@@ -1,0 +1,6 @@
+# EF Core and SQLite
+
+- For a read-only listing, follow `LendingDesk.Catalogue` in [the lending slice](../../src/BookDesk/Features/LendingDesk.cs): project the needed fields without tracking entities. Do not add a database query inside a display loop.
+- The operation owns validation and the transaction. Follow `Borrow`: check eligibility and save within one write transaction. Keep the unique active-loan constraint in [the model](../../src/BookDesk/Persistence/BookDeskDb.cs); don't rely only on a console check. See [ADR 001](../architecture/decisions/001-loan-history.md) before changing the invariant.
+- New schema changes use a new EF migration and snapshot together. With the matching `dotnet-ef` tool, run `dotnet ef migrations add NAME --project src/BookDesk --output-dir Persistence/Migrations` from the repo root. The [migrations folder](../../src/BookDesk/Persistence/Migrations/BookDeskDbModelSnapshot.cs) has a canonical snapshot. Don't edit applied migrations. Verify upgrades on a disposable database.
+- Keep package versions in [Directory.Packages.props](../../Directory.Packages.props) and the warnings policy in [BuildSettings.props](../../BuildSettings.props). Fix a failure rather than hiding the warning.

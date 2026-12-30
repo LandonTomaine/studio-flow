@@ -1,0 +1,34 @@
+@page "/inspiration"
+@{
+    ViewData["Title"] = ViewData["Tab"] = "Inspiration";
+    using var source = typeof(StudioFlow.Web.SafeMarkdown).Assembly.GetManifestResourceStream("StudioFlow.Credits")!;
+    using var reader = new StreamReader(source);
+    var sections = reader.ReadToEnd().ReplaceLineEndings("\n").Split("\n## ").Skip(1);
+}
+<article class="narrow panel about overview">
+    <header>
+        <h1>Inspiration</h1>
+        <p class="intro">The ideas we borrowed and where they show up in Studio Flow.</p>
+    </header>
+    <div id="sources" class="markdown">
+        @foreach (var section in sections)
+        {
+            var firstLink = section.IndexOf("- [", StringComparison.Ordinal);
+            var heading = section.Split('\n')[0];
+            <section>
+                @SafeMarkdown.Render("## " + (firstLink < 0 ? section : section[..firstLink]))
+                @if (firstLink >= 0)
+                {
+                    <details>
+                        <summary aria-label="Sources for @heading">Sources</summary>
+                        @SafeMarkdown.Render(section[firstLink..])
+                    </details>
+                }
+            </section>
+        }
+    </div>
+    <div class="spread wrap footnote">
+        <a asp-page="/HowItWorks">See these practices in Studio Flow</a>
+        <small>Credits imply no endorsement, compatibility or dependency.</small>
+    </div>
+</article>

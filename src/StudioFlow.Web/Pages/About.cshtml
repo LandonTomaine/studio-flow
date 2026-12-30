@@ -1,0 +1,24 @@
+@page "/about"
+@{ ViewData["Title"] = "About Studio Flow"; ViewData["Tab"] = "About"; }
+<article class="narrow panel about overview">
+    <header>
+        <div class="row"><img src="/mark.svg" alt="" width="42" height="42" /><h1>About Studio Flow</h1></div>
+        <p class="intro">Studio Flow gives your team one guided way to deliver software with Codex and Azure DevOps. See what’s next and pick up where you left off, without memorizing the steps.</p>
+    </header>
+    <section>
+        <h2>Work through a Feature together</h2>
+        <p>Set up or join a project. Codex asks about the choices that matter. Studio Flow keeps decisions and progress with the project, from the first question to a story ready to build.</p>
+    </section>
+    <section>
+        <h2>Choose how a ticket gets built</h2>
+        <p>Work in Codex yourself or queue a ready ticket. The optional runner handles one ticket at a time. Codex runs the checks and opens a pull request for your team to review.</p>
+    </section>
+    <section>
+        <h2>Keep the decisions that need people</h2>
+        <p>Your team sets scope, weighs tradeoffs, reviews the work and signs off. You keep your IDE, Codex permissions, Azure DevOps board and CI. Studio Flow never merges a pull request for you.</p>
+    </section>
+    <div class="row wrap footnote">
+        <a class="button primary" asp-page="/Setup/Start">Set up a project <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+        <a asp-page="/HowItWorks">See how it works</a>
+    </div>
+</article>

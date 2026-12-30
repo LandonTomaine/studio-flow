@@ -1,0 +1,13 @@
+@page "/how-it-works"
+@{
+    ViewData["Title"] = ViewData["Tab"] = "How it works";
+    using var source = typeof(StudioFlow.Web.SafeMarkdown).Assembly.GetManifestResourceStream("StudioFlow.HowItWorks")!;
+    using var reader = new StreamReader(source);
+}
+<article class="narrow panel about overview">
+    <div class="markdown practices">@SafeMarkdown.Render(reader.ReadToEnd())</div>
+    <div class="row wrap footnote">
+        <a class="button primary" asp-page="/Setup/Start">Set up a project</a>
+        <a asp-page="/Inspiration">Inspiration</a>
+    </div>
+</article>

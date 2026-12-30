@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/*.user
+**/*.suo
+**/TestResults/
+node_modules/
+.artifacts/
+.local/
+.env
+.DS_Store

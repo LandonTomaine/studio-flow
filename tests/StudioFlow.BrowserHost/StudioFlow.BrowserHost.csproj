@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/StudioFlow.Web/StudioFlow.Web.csproj" />
+    <Compile Include="../StudioFlow.Tests/Fixtures/SetupChannel.cs" Link="SetupChannel.cs" />
+    <Compile Include="../StudioFlow.Tests/Fixtures/Pilot.cs" Link="Pilot.cs" />
+    <Compile Include="../StudioFlow.Tests/Fixtures/RunnerFixture.cs" Link="RunnerFixture.cs" />
+    <Compile Include="../StudioFlow.Tests/Fixtures/MemoryStoryUpdates.cs" Link="MemoryStoryUpdates.cs" />
+  </ItemGroup>
+</Project>

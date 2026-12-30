@@ -1,0 +1,37 @@
+name: Validate Studio Flow
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+      STUDIOFLOW_BROWSER: msedge
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Scan clean source
+        shell: pwsh
+        run: ./tools/scan-source.ps1
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Validate source, dependencies, tests and browser
+        run: npm run validate
+      - name: Exercise extended setup, recovery and review fixtures
+        run: npm run smoke -- --extended
+      - name: Check for unexpected source changes
+        run: |
+          git diff --exit-code
+          if (git status --porcelain --untracked-files=all) { throw 'Validation changed the checkout.' }

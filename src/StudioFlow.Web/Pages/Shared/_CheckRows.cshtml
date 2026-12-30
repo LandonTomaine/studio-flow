@@ -1,0 +1,12 @@
+@model StudioFlow.Application.Projects.FinishSetup.QualityRow[]
+<dl class="check-rows">
+    @foreach (var row in Model)
+    {
+        <div>
+            <dt>@row.Check.Name<small>@row.Check.Why</small></dt>
+            <dd><b>@row.Decision</b>
+                @if (row.Note is not null) { <small>@row.Note</small> }
+            </dd>
+        </div>
+    }
+</dl>

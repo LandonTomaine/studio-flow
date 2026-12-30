@@ -1,0 +1,13 @@
+@model FeatureModel
+@foreach (var result in Model.View!.Files.Shared!.Deliveries)
+{
+    <div class="linked">
+        @if (result.Matches(Model.Board, Model.View.Id))
+        {
+            <partial name="_Verified" model="@($"PR !{result.PullRequest} · {result.Revision[..7]}")"/>
+        }
+        else { <small class="warning">Recorded @result.Revision[..7] · check current PR</small> }
+        <code>@result.Command</code>
+        <small>Story #@result.Story · @result.TestedAt.ToString("u")</small>
+    </div>
+}

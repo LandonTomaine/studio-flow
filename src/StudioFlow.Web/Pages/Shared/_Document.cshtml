@@ -1,0 +1,8 @@
+@model (FeatureView View, string File)
+@if (Model.View.Files.Documents.TryGetValue(Model.File, out var content))
+{
+    <details class="preview" id="doc-@Model.File">
+        <summary id="summary-@Model.File">@Model.File · Markdown preview</summary>
+        <article class="markdown">@SafeMarkdown.Render(content)</article>
+    </details>
+}

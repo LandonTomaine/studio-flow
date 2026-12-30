@@ -1,0 +1,25 @@
+{
+  "name": "studio-flow-dev",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "validate": "node tools/validate.mjs",
+    "lint": "eslint --max-warnings 0 src/StudioFlow.Web/wwwroot tools && stylelint --max-warnings 0 \"src/StudioFlow.Web/wwwroot/**/*.css\" && node tools/design-checks.mjs",
+    "smoke": "node tools/browser.mjs",
+    "format:check": "prettier --check --single-quote --print-width 110 \"src/StudioFlow.Web/wwwroot/**/*.{js,css}\" \"tools/*.mjs\"",
+    "quality:check": "node tools/guard-quality.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "playwright": "1.66.0",
+    "prettier": "3.10.2",
+    "stylelint": "18.2.0",
+    "stylelint-config-standard": "41.1.0"
+  }
+}

@@ -1,0 +1,59 @@
+@model StudioFlow.Application.Projects.FinishSetup.SetupStatus
+@{
+    var state = Model;
+    var review = state.Review!;
+    var before = state.Project.Map;
+    var map = review.Proposal;
+    string Change(string? from, string? to) => from == to ? (to ?? "Not set") :
+        $"{(string.IsNullOrWhiteSpace(from) ? "Not set" : from)} → {(string.IsNullOrWhiteSpace(to) ? "Not set" : to)}";
+    string Board(Scope s) => $"{s.Project} / {s.Team} / {s.Board} · {s.Area} · {s.Iteration}";
+}
+<form method="post" action="/projects/@map.Key/setup" asp-antiforgery="true" class="setup-review">
+    <input type="hidden" name="stamp" value="@state.Stamp" />
+    <h3>Review Home Repo changes</h3>
+    <p>@(state.Locate ? "Choose the code folders on this computer." : state.Import ? "Your team’s settings changed. Review before using them here." : "Reviewed in Codex. Check the changes below before saving.")</p>
+    <p>Source · <code>@System.IO.Path.GetFullPath(state.MapFile, state.Project.Home)</code></p>
+    <details open="@(before.Name != map.Name || before.Trunk != map.Trunk || before.Scope != map.Scope)">
+        <summary>Project, Home Repo and board</summary>
+        <dl class="review">
+            <dt>Project</dt><dd>@Change(before.Name, map.Name)</dd>
+            <dt>Home Repo</dt><dd>@map.HomeRemote · @Change(before.Trunk, map.Trunk)</dd>
+            <dt>Board</dt><dd>@Change(Board(before.Scope), Board(map.Scope))</dd>
+            @if (map.Scope.RequireProjectTag != before.Scope.RequireProjectTag)
+            {
+                <dt>Standalone tickets</dt><dd>Require <code>studio:@map.Key</code> @(map.Scope.RequireProjectTag ? "on every ticket" : "when projects overlap")</dd>
+            }
+            @if (map.Scope.Tenant != before.Scope.Tenant) { <dt>Directory</dt><dd>@Change(before.Scope.Tenant.ToString(), map.Scope.Tenant.ToString())</dd> }
+            @if (map.Scope.SignOffColumnId != before.Scope.SignOffColumnId) { <dt>Sign Off column</dt><dd>@Change(before.Scope.SignOffColumnId?.ToString(), map.Scope.SignOffColumnId?.ToString())</dd> }
+        </dl>
+    </details>
+    @foreach (var target in map.Targets)
+    {
+        var old = before.Targets.SingleOrDefault(t => t.Name == target.Name);
+        var folder = review.SuggestedPath(target);
+        <h3>@SetupGuide.RepoName(target.Remote)</h3>
+        <dl class="review">
+            <dt>Repo</dt><dd>@Change(old?.Remote, target.Remote) · @Change(old?.Branch, target.Branch)</dd>
+            <dt>Instructions</dt><dd><code>@Change(old?.Workflow, target.Workflow)</code></dd>
+            <dt>Fast checks</dt><dd><code>@Change(old?.Validate, target.Validate)</code></dd>
+            <dt>Full checks</dt><dd><code>@Change(old?.Delivery?.Summary, target.Delivery?.Summary)</code></dd>
+        </dl>
+        @if (state.Import || string.IsNullOrWhiteSpace(folder))
+        {
+            <label>Local folder for @SetupGuide.RepoName(target.Remote)
+                <input name="paths[@target.Name]" value="@folder" required />
+            </label>
+        }
+        else
+        {
+            <p>Local folder · <code>@folder</code></p>
+            <input type="hidden" name="paths[@target.Name]" value="@folder" />
+        }
+    }
+    @foreach (var prior in before.Targets.Where(t => !map.Targets.Any(x => x.Name == t.Name)))
+    {
+        <p class="note">Remove @SetupGuide.RepoName(prior.Remote) from the project. Local files stay in place.</p>
+    }
+    <p>Saving updates Studio Flow on this computer. It doesn’t edit repo files, commit or push to Git.</p>
+    <button id="update-project" class="button primary" type="submit">Save on this computer</button>
+</form>

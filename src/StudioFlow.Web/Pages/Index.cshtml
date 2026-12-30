@@ -1,0 +1,38 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Local projects";
+    var projects = Model.Projects;
+}
+<div class="project-index">
+    @if (projects.Count > 0)
+    {
+        <section class="panel welcome" aria-labelledby="my-projects">
+            <div class="spread"><h1 id="my-projects">Projects</h1><small>@projects.Count connected</small></div>
+            @if (projects.Count > 1)
+            {
+                <input type="search" aria-label="Find a project" data-filter="local-projects" placeholder="Find a project" />
+            }
+            <div class="options" id="local-projects">
+                @foreach (var project in projects)
+                {
+                    <a href="/projects/@project.Key"><span>@project.Map.Name</span><small>@project.Map.Scope.Team</small><svg class="icon" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+                }
+            </div>
+        </section>
+    }
+    <section class="panel welcome new-project" aria-labelledby="new-project">
+        @if (projects.Count == 0) { <h1 id="new-project">Connect a project</h1> }
+        else { <h2 id="new-project">New project</h2> }
+        <p>Start a project or join your team’s. Codex helps you link your Git repos and Azure DevOps board.</p>
+        <a class="button primary" asp-page="/Setup/Start">Set up a project <svg class="icon" aria-hidden="true"><use href="/icons.svg#right" /></svg></a>
+        <details id="advanced">
+            <summary>Advanced setup</summary>
+            <p class="help" id="advanced-options">Enter the repo and board details yourself, or join from your team’s Home Repo.</p>
+            <div class="row wrap">
+                <a class="button" href="/register?join=true">Join shared project</a>
+                <a class="button" href="/register">Register project</a>
+            </div>
+        </details>
+    </section>
+</div>

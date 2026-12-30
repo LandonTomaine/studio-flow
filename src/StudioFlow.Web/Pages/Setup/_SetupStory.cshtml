@@ -1,0 +1,28 @@
+@model StudioFlow.Web.Pages.ProjectSetupModel
+@{
+    var project = Model.State.Project;
+    var tracking = project.Tracking;
+}
+<div class="setup-story" data-id="@tracking?.Id">
+    @if (Model.Linked is { } story)
+    {
+        <a id="setup-link" class="azure" href="@project.Map.Scope.WorkItem(story.Id)" target="_blank" rel="noopener">Setup story #@story.Id · @story.Title <svg class="icon small" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+    }
+    else if (tracking?.Id is int id)
+    {
+        <small id="story-unavailable">Setup story #@id · Unverified. Check your board connection or the team’s scope.</small>
+    }
+    <details id="track-setup" open="@(Model.LinkError is not null)">
+        <summary>@(tracking is null ? "Track setup in Azure DevOps · optional" : tracking.Id is null ? "Setup story · skipped" : "Change setup story")</summary>
+        <p>Link one User Story on this team’s board so your team can find setup work.</p>
+        @if (Model.LinkError is not null) { <p class="note error" role="alert">@Model.LinkError</p> }
+        <form method="post" asp-page-handler="Track" asp-route-key="@project.Key" class="row wrap">
+            <input type="hidden" name="stamp" value="@Model.State.Stamp"/>
+            <label>Story ID <input name="story" inputmode="numeric" pattern="[1-9][0-9]*" required /></label>
+            <button class="button" name="choice" value="link">Link story</button>
+            <button class="link" name="choice" value="skip" formnovalidate>@(tracking?.Id is null ? "Skip" : "Unlink locally")</button>
+        </form>
+        <partial name="_ProjectDraft" model='@(new ProjectDraft(project.Key, "setup-story"), "setup")'/>
+        <small>Creating a story needs separate approval in Codex.</small>
+    </details>
+</div>

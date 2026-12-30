@@ -1,0 +1,8 @@
+@model FeatureModel
+@foreach (var pr in Model.Board.PullRequests(Model.View!.Id))
+{
+    <div class="linked">
+        <a href="@pr.Url" rel="noopener" target="_blank">!@pr.Number · @pr.Title</a>
+        <small>@pr.Repository · @pr.Status</small>
+    </div>
+}

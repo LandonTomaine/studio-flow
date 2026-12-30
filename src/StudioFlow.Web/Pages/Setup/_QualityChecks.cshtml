@@ -1,0 +1,35 @@
+@model StudioFlow.Application.Projects.FinishSetup.SetupStatus
+<section class="panel quality" id="quality-checks" tabindex="-1">
+    <h2>Checks by repo</h2>
+    <p class="help">Covered shows where a check runs. It doesn’t mean this revision passed.</p>
+    @foreach (var list in Model.Coverage)
+    {
+        var target = Model.Project.Map.Targets.Single(t => t.Name == list.Target);
+        var shown = list.Rows.Where(r => r.Suggested).Take(5).ToArray();
+        <details data-repo="@target.Name">
+            <summary>
+                <b>@SetupGuide.RepoName(target.Remote)</b> · @(list.Pending ? "Review changes in Codex" : "Review coverage")
+                <small class="coverage-counts">@string.Join(" · ", list.Rows.GroupBy(row => row.Decision).Select(g => $"{g.Key} {g.Count()}"))</small>
+            </summary>
+            @if (list.Source is not null) { <small>Source · <code>@list.Source</code></small> }
+            @if (list.Issue is not null) { <p class="note">@list.Issue</p> }
+            @if (shown.Length > 0)
+            {
+                <p>Start with what’s in this repo.</p>
+                <partial name="_CheckRows" model="shown"/>
+            }
+            <details class="all-checks">
+                <summary>All checks</summary>
+                <partial name="_CheckRows" model="list.Rows"/>
+            </details>
+            <p class="help">You can revisit these choices in Codex. Only the checks you require can block delivery.</p>
+        </details>
+    }
+    @if (Model.Complete)
+    {
+        <details id="revisit-checks">
+            <summary>Change a choice</summary>
+            <partial name="/Pages/Setup/_FinishSetup.cshtml" model="Model.Project"/>
+        </details>
+    }
+</section>

@@ -1,0 +1,14 @@
+@model BoardView
+@if (!Model.Connected)
+{
+    <div class="note" role="alert"><strong>@Model.Status</strong> · @Model.Error
+        @if (Model.Snapshot is not null)
+        {
+            <div>Showing the last successful read from @Model.Snapshot.At.ToString("u"). New work needs a live check.</div>
+        }
+    </div>
+}
+else if (Model.Snapshot?.Definition.Note is not null)
+{
+    <div class="note">@Model.Snapshot.Definition.Note</div>
+}
